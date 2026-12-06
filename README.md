@@ -9,7 +9,6 @@ Sistema web para gerir o posto médico: pacientes, consultas, medicamentos e rel
 | **Modelo de desenvolvimento** | Cascata, de 30/11/2026 a 31/01/2027 |
 | **Tech Lead** | Braga Dos Santos |
 | **Scrum Master** | Edna Bamba |
-| **Gestor de Projecto** | |
 
 ## Stack
 
