@@ -60,9 +60,9 @@ sgpm-ugs/
 ├── resources/      # Vistas Blade
 ├── routes/         # Rotas web e API
 ├── tests/          # Testes automáticos
-├── docs/           # Documentação do projecto (modelos, actas, diagramas)
+├── docs/           # Documentação do projecto (fluxo GitHub, modelos, actas, diagramas)
 ├── .github/        # Modelo de Pull Request e regras de contribuição
-├── CONTRIBUTING.md # Regras de branches, commits e Pull Requests
+├── CONTRIBUTING.md # Regras de branches, commits e Pull Requests (fluxo em docs/fluxo-github.md)
 └── README.md
 ```
 
@@ -70,11 +70,14 @@ sgpm-ugs/
 
 Antes de escrever código, lê o **[CONTRIBUTING.md](CONTRIBUTING.md)**. Resumo:
 
-1. Nunca fazes push directo para a `main`.
-2. Cria uma branch com o nome `tipo/numero-descricao`, por exemplo `feat/12-ecra-login`.
-3. Faz commits no formato `tipo(escopo): descrição`.
-4. Abre um Pull Request usando o modelo que aparece automaticamente.
-5. Pede revisão a outro membro. O Tech Lead aprova as entregas maiores.
+1. Só existem duas branches permanentes: `main` (versões entregues) e `develop` (integração).
+2. Nunca fazes push directo para a `main` nem para a `develop`.
+3. Cria a branch a partir da `develop`, com o nome `tipo/numero-descricao`, por exemplo `feat/12-ecra-login`.
+4. Faz commits no formato `tipo(escopo): descrição`.
+5. Abre um Pull Request **para a `develop`** usando o modelo que aparece automaticamente.
+6. Pede revisão a outro membro. O Tech Lead faz as releases `develop` → `main`.
+
+O fluxo completo está em [docs/fluxo-github.md](docs/fluxo-github.md).
 
 ## Testes
 
