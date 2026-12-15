@@ -1,0 +1,51 @@
+:root {
+  --teal-950: #081e36;
+  --teal-800: #0d2f54;
+  --teal-600: #165296;
+  --cyan-400: #f37021;
+  --aqua-200: #ff9248;
+  --mint-50: #e6eef7;
+
+  --bg-page: #e5eef8;
+  --text-primary: #081e36;
+  --text-secondary: #39516b;
+  --text-muted: #657d96;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #0f766e;
+  --radius-shell: 24px;
+  --radius-card: 18px;
+  --radius-input: 10px;
+  --radius-btn: 11px;
+  --shadow-shell: 0 28px 70px rgba(8, 30, 54, 0.18), 0 8px 24px rgba(8, 30, 54, 0.08);
+  --shadow-card: 0 10px 28px rgba(8, 30, 54, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-page);
+  background-image: linear-gradient(135deg, #dce8f6 0%, #eef4fb 55%, #fbe7d8 100%);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body {
+  padding: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  min-height: 100dvh;
+  position: relative;
+}
+
