@@ -7,8 +7,8 @@
   <meta name="author" content="Alunos da UGS do 3º Ano no Curso de Engenharia Informática" />
   <meta name="description" content="Sistema de Gestão da Clínica Universitária - Universidade Gregório Semedo" />
   <title>UGS Clínica Universitária — Autenticação</title>
-  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
-  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs-transparent.png') }}?v=2" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}?v=2" />
   <link rel="stylesheet" href="{{ asset('assets/login/css/login.css') }}" />
   <script src="{{ asset('assets/shared/js/core.js') }}"></script>
   <script src="{{ asset('assets/shared/js/loader.js') }}"></script>
@@ -24,7 +24,7 @@
       <section class="form-panel">
         <div class="brand">
           <div class="brand-logo-wrap">
-            <img class="brand-logo" src="{{ asset('assets/shared/img/logo-ugs-sm.jpg') }}" alt="Logotipo Universidade Gregório Semedo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+            <img class="brand-logo" src="{{ asset('assets/shared/img/logo-ugs.png') }}" alt="Logotipo Universidade Gregório Semedo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
             <span class="brand-logo-fallback">UGS</span>
           </div>
           <div class="brand-text">

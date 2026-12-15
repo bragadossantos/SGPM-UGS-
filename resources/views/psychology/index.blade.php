@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>UGS — Serviço de Psicologia (Acesso Separado)</title>
-  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
-  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs-transparent.png') }}?v=2" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}?v=2" />
   <link rel="stylesheet" href="{{ asset('assets/admin/css/admin.css') }}" />
   <link rel="stylesheet" href="{{ asset('assets/shared/css/motion.css') }}" />
   <script>window.__UGS_BOOTSTRAP__ = @json($bootstrap);</script>
@@ -19,7 +19,7 @@
       <img class="admin-sidebar-bg" src="{{ asset('assets/shared/img/campus-ugs-sm.jpg') }}" alt="" aria-hidden="true" onerror="this.style.display='none'" />
       <div class="admin-sidebar-overlay" aria-hidden="true"></div>
       <div class="admin-brand">
-        <img src="{{ asset('assets/shared/img/logo-ugs-sm.jpg') }}" alt="UGS" onerror="this.style.display='none'" />
+        <img src="{{ asset('assets/shared/img/logo-ugs.png') }}" alt="UGS" style="background:transparent;" onerror="this.style.display='none'" />
         <div>
           <strong>Psicologia UGS</strong>
           <span>Acesso Confidencial</span>

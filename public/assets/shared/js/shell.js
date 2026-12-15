@@ -60,7 +60,7 @@
       '<aside class="sidebar" id="sidebar" aria-label="Menu Lateral">' +
       '<img class="sidebar-bg-photo" src="/assets/shared/img/campus-ugs-sm.jpg" alt="Interior da Universidade Gregório Semedo" />' +
       '<div class="sidebar-overlay" aria-hidden="true"></div><div class="sidebar-inner">' +
-      '<div class="sidebar-brand"><div class="sidebar-logo-wrap"><img class="sidebar-logo" src="/assets/shared/img/logo-ugs-sm.jpg" alt="Logotipo UGS" /></div>' +
+      '<div class="sidebar-brand"><div class="sidebar-logo-wrap"><img class="sidebar-logo" src="/assets/shared/img/logo-ugs.png" alt="Logotipo UGS" /></div>' +
       '<div class="sidebar-brand-text"><span class="sidebar-brand-title">UGS Clínica</span><span class="sidebar-brand-sub">Gestão Clínica</span></div></div>' +
       navHtml(active, user) +
       '<div class="sidebar-profile-card"><div class="profile-card-top"><div class="progress-ring-wrap">' +

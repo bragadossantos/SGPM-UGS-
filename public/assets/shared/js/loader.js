@@ -19,7 +19,7 @@
     "#ugs-loader .ugs-mark{position:relative;width:104px;height:104px;display:flex;align-items:center;justify-content:center}",
     "#ugs-loader .ugs-ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(230,238,247,.16);border-top-color:#f37021;border-right-color:#ff9248;animation:ugsSpin 1s linear infinite}",
     "#ugs-loader .ugs-ring--2{inset:9px;border-width:2px;border-top-color:rgba(230,238,247,.7);border-right-color:transparent;animation-duration:1.6s;animation-direction:reverse}",
-    "#ugs-loader .ugs-logo{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:ugsPulse 1.8s ease-in-out infinite}",
+    "#ugs-loader .ugs-logo{width:64px;height:64px;border-radius:50%;object-fit:contain;background:transparent;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35));animation:ugsPulse 1.8s ease-in-out infinite}",
     "#ugs-loader .ugs-fallback{width:64px;height:64px;border-radius:50%;background:#f37021;color:#fff;font-weight:800;display:none;align-items:center;justify-content:center;letter-spacing:.5px}",
     "#ugs-loader .ugs-title{font-size:15px;font-weight:700;letter-spacing:.3px;text-align:center;position:relative}",
     "#ugs-loader .ugs-title small{display:block;margin-top:3px;font-size:11.5px;font-weight:500;color:rgba(230,238,247,.72);letter-spacing:.2px}",
@@ -45,7 +45,7 @@
   el.innerHTML =
     '<span class="ugs-orb ugs-orb--a"></span><span class="ugs-orb ugs-orb--b"></span>' +
     '<div class="ugs-mark"><span class="ugs-ring"></span><span class="ugs-ring ugs-ring--2"></span>' +
-    '<img class="ugs-logo" alt="UGS" src="/assets/shared/img/logo-ugs-sm.jpg">' +
+    '<img class="ugs-logo" alt="UGS" src="/assets/shared/img/logo-ugs.png">' +
     '<span class="ugs-fallback">UGS</span></div>' +
     '<div class="ugs-title">UGS Clínica Universitária<small>Universidade Gregório Semedo</small></div>' +
     '<div class="ugs-bar"><i></i></div><div class="ugs-msg">' + MESSAGES[0] + "</div>";

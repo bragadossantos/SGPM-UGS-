@@ -7,8 +7,8 @@
   <meta name="author" content="Alunos da UGS do 3º Ano no Curso de Engenharia Informática" />
   <meta name="description" content="Direção Clínica e Auditoria - Sistema de Gestão da Clínica Universitária UGS" />
   <title>UGS Clínica — Direção &amp; Auditoria</title>
-  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
-  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs-transparent.png') }}?v=2" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}?v=2" />
   <link rel="stylesheet" href="{{ asset('assets/admin/css/admin.css') }}" />
   <link rel="stylesheet" href="{{ asset('assets/shared/css/motion.css') }}" />
   <script>window.__UGS_BOOTSTRAP__ = @json($bootstrap);</script>
@@ -22,7 +22,7 @@
       <div class="admin-sidebar-overlay" aria-hidden="true"></div>
 
       <div class="admin-brand">
-        <img src="{{ asset('assets/shared/img/logo-ugs-sm.jpg') }}" alt="UGS" onerror="this.style.display='none'" />
+        <img src="{{ asset('assets/shared/img/logo-ugs.png') }}" alt="UGS" style="background:transparent;" onerror="this.style.display='none'" />
         <div>
           <strong>UGS Direção Clínica</strong>
           <span>Administração &amp; Auditoria</span>
