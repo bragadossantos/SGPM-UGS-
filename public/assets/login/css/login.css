@@ -34,11 +34,23 @@ html,
 body {
   width: 100%;
   height: 100%;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: var(--bg-page);
-  background-image: linear-gradient(135deg, #dce8f5 0%, #eef4fb 50%, #fbe7d9 100%);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: #f4f7fb;
+  background-image: none;
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+.bg-orb {
+  display: none !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--orange-600);
+  outline-offset: 2px;
 }
 
 body {

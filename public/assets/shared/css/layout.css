@@ -50,27 +50,17 @@
   opacity: 0.78;
 }
 
-/* Main Reflective Glass App Shell */
+/* Main Clinical App Shell */
 .app-shell {
   width: 100%;
   display: grid;
   grid-template-columns: 246px 1fr;
-  gap: 14px;
+  gap: 16px;
   padding: 14px;
   border-radius: var(--radius-shell);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.80) 0%,
-    rgba(236, 244, 253, 0.64) 60%,
-    rgba(255, 245, 238, 0.78) 100%
-  );
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1.5px solid rgba(255, 255, 255, 0.78);
-  box-shadow:
-    var(--shadow-shell),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
-    inset 0 -1px 1px rgba(8, 30, 54, 0.08);
+  background: var(--surface-canvas);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-shell);
   position: relative;
   z-index: 1;
   overflow: hidden;

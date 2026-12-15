@@ -1,24 +1,49 @@
 :root {
-  --teal-950: #081e36;
-  --teal-800: #0d2f54;
-  --teal-600: #165296;
-  --cyan-400: #f37021;
-  --aqua-200: #ff9248;
-  --mint-50: #e6eef7;
+  /* UGS Institutional Palette (Clinical Operational System) */
+  --ugs-navy-950: #0b2545;
+  --ugs-navy-800: #133c6d;
+  --ugs-navy-600: #1e5697;
+  --ugs-orange-600: #d9540b;
+  --ugs-orange-500: #f37021;
+  --ugs-orange-300: #ff9c5c;
 
-  --bg-page: #e5eef8;
-  --text-primary: #081e36;
-  --text-secondary: #39516b;
-  --text-muted: #657d96;
-  --danger: #dc2626;
-  --warning: #d97706;
-  --success: #0f766e;
-  --radius-shell: 24px;
-  --radius-card: 18px;
-  --radius-input: 10px;
-  --radius-btn: 11px;
-  --shadow-shell: 0 28px 70px rgba(8, 30, 54, 0.18), 0 8px 24px rgba(8, 30, 54, 0.08);
-  --shadow-card: 0 10px 28px rgba(8, 30, 54, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+  /* Backwards-compatible aliases used across shared stylesheets */
+  --teal-950: var(--ugs-navy-950);
+  --teal-800: var(--ugs-navy-800);
+  --teal-600: var(--ugs-navy-600);
+  --cyan-400: var(--ugs-orange-500);
+  --aqua-200: var(--ugs-orange-300);
+  --mint-50: #eef3f9;
+
+  /* Crisp Clinical Surfaces */
+  --surface-canvas: #f4f7fb;
+  --surface-card: #ffffff;
+  --surface-muted: #f8fafd;
+  --border-subtle: #dce4ee;
+  --border-strong: #c2d0e0;
+
+  --bg-page: var(--surface-canvas);
+  --text-primary: #0b2545;
+  --text-secondary: #3b5168;
+  --text-muted: #526a82;
+
+  /* Clinical Semantic Signals (Manchester & Alerts) */
+  --danger: #c81e1e;
+  --warning: #b45309;
+  --success: #15803d;
+
+  /* Unified Geometry */
+  --radius-shell: 16px;
+  --radius-card: 12px;
+  --radius-input: 8px;
+  --radius-btn: 8px;
+
+  /* Subtle Architectural Elevation */
+  --shadow-shell: 0 12px 32px rgba(11, 37, 69, 0.08), 0 1px 3px rgba(11, 37, 69, 0.05);
+  --shadow-card: 0 1px 2px rgba(11, 37, 69, 0.04), 0 4px 12px rgba(11, 37, 69, 0.03);
+
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 *,
@@ -32,16 +57,16 @@
 html,
 body {
   min-height: 100%;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: var(--bg-page);
-  background-image: linear-gradient(135deg, #dce8f6 0%, #eef4fb 55%, #fbe7d8 100%);
+  font-family: var(--font-sans);
+  background-color: var(--surface-canvas);
+  background-image: none;
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 body {
-  padding: 14px;
+  padding: 12px;
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -49,3 +74,28 @@ body {
   position: relative;
 }
 
+/* Remove decorative AI-slop blurred orbs on operational clinical screens */
+.bg-orb {
+  display: none !important;
+}
+
+/* Accessible keyboard focus across all interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ugs-orange-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
