@@ -1,0 +1,71 @@
+/* Top Selling Mini Gallery + Out of Stock List */
+.top-products-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.top-prod-tile {
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(238, 244, 251, 0.85);
+  border: 1px solid rgba(22, 82, 150, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.top-prod-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--teal-800), var(--cyan-400));
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.top-prod-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--teal-950);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mini-stock-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal-950);
+  margin-top: 2px;
+}
+
+.mini-stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.mini-stock-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(22, 82, 150, 0.15);
+}
+
+.mini-stock-table td {
+  padding: 4px 0;
+  color: var(--text-secondary);
+}
+
+.mini-stock-badge {
+  font-weight: 700;
+  color: var(--danger);
+}
+

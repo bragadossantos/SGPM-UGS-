@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ProfileController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json([
+            'profile' => $user->toProfileArray(),
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'role' => ['nullable', 'string', 'max:120'],
+            'license' => ['nullable', 'string', 'max:80'],
+            'dept' => ['nullable', 'string', 'max:180'],
+            'avatar' => ['nullable', 'string'],
+        ]);
+
+        $user->fill([
+            'name' => trim($data['name']),
+            'email' => strtolower(trim($data['email'])),
+            'phone' => $data['phone'] ?? '',
+            'job_title' => $data['role'] ?? $user->job_title,
+            'license' => $data['license'] ?? '',
+            'department' => $data['dept'] ?? $user->department,
+        ]);
+
+        if (array_key_exists('avatar', $data)) {
+            $user->avatar = $data['avatar'] ?: null;
+        }
+
+        $user->save();
+
+        return response()->json([
+            'ok' => true,
+            'profile' => $user->toProfileArray(),
+        ]);
+    }
+}
