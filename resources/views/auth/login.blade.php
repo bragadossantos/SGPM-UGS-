@@ -7,6 +7,8 @@
   <meta name="author" content="Alunos da UGS do 3º Ano no Curso de Engenharia Informática" />
   <meta name="description" content="Sistema de Gestão da Clínica Universitária - Universidade Gregório Semedo" />
   <title>UGS Clínica Universitária — Autenticação</title>
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
   <link rel="stylesheet" href="{{ asset('assets/login/css/login.css') }}" />
   <script src="{{ asset('assets/shared/js/core.js') }}"></script>
   <script src="{{ asset('assets/shared/js/loader.js') }}"></script>

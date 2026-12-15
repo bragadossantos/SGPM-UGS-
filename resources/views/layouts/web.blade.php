@@ -6,6 +6,8 @@
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <meta name="author" content="Alunos da UGS do 3º Ano no Curso de Engenharia Informática" />
   <title>@yield('title', 'UGS Clínica Universitária')</title>
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
   <script>window.__UGS_BOOTSTRAP__ = @json($bootstrap);</script>
   <script src="{{ asset('assets/shared/js/core.js') }}"></script>
   <script src="{{ asset('assets/shared/js/loader.js') }}"></script>

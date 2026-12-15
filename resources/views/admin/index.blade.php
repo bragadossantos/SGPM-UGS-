@@ -7,6 +7,8 @@
   <meta name="author" content="Alunos da UGS do 3º Ano no Curso de Engenharia Informática" />
   <meta name="description" content="Direção Clínica e Auditoria - Sistema de Gestão da Clínica Universitária UGS" />
   <title>UGS Clínica — Direção &amp; Auditoria</title>
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
   <link rel="stylesheet" href="{{ asset('assets/admin/css/admin.css') }}" />
   <link rel="stylesheet" href="{{ asset('assets/shared/css/motion.css') }}" />
   <script>window.__UGS_BOOTSTRAP__ = @json($bootstrap);</script>

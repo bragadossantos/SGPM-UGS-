@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>UGS — Serviço de Psicologia (Acesso Separado)</title>
+  <link rel="icon" type="image/png" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
+  <link rel="apple-touch-icon" href="{{ asset('assets/shared/img/logo-ugs.png') }}" />
   <link rel="stylesheet" href="{{ asset('assets/admin/css/admin.css') }}" />
   <link rel="stylesheet" href="{{ asset('assets/shared/css/motion.css') }}" />
   <script>window.__UGS_BOOTSTRAP__ = @json($bootstrap);</script>
