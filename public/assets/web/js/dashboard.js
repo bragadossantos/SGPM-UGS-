@@ -4,14 +4,15 @@ UGS.page(function () {
   var esc = UGS.esc, ui = UGS.ui;
 
   function kpis(products, animate) {
-    var units = products.reduce(function (a, p) { return a + p.qty; }, 0);
-    var value = products.reduce(function (a, p) { return a + p.qty * p.unitPrice; }, 0);
-    var low = products.filter(UGS.products.isLow).length;
+    var units = products.filter(function (p) { return !p.isForDiscard; }).reduce(function (a, p) { return a + p.qty; }, 0);
+    var orders = UGS.orders.all();
+    var discardCount = products.filter(function (p) { return p.isForDiscard; }).length;
+    var low = products.filter(function (p) { return UGS.products.isLow(p) && !p.isForDiscard; }).length;
     var data = [
-      ["Serviços & Insumos", products.length, "Especialidades e recursos ativos", null, false],
-      ["Vagas / Recursos Disp.", units, "Prontos para atendimento", null, false],
-      ["Receita / Valor Previsto", value, "Clínica Universitária UGS", UGS.money, false],
-      ["Alertas Clínicos", low, "Requerem reposição / agenda", null, true]
+      ["Medicamentos & Materiais", products.length, "Posto de primeiros socorros", null, false],
+      ["Unidades Disponíveis", units, "Lotes activos (FEFO)", null, false],
+      ["Atendimentos Gratuitos", orders.length, "Sem facturação • UGS", null, false],
+      ["Alertas & Descarte", low + discardCount, discardCount + " p/ descarte · " + low + " baixo", null, true]
     ];
     $("kpiGrid").innerHTML = data.map(function (k) {
       return '<article class="glass-card"><span class="card-title">' + k[0] + '</span><span class="kpi-val"' + (k[4] ? ' style="color:var(--danger);"' : "") + '>0</span><span class="kpi-sub">' + k[2] + "</span></article>";

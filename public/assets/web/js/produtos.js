@@ -64,17 +64,23 @@ UGS.page(function () {
     } else {
       body.innerHTML = slice.map(function (p) {
         var ex = expiryInfo(p.expiry);
+        var stateBadge = p.isForDiscard
+          ? '<span class="cat-pill" style="background:#fee2e2;color:#b91c1c;">Descarte / Expirado</span>'
+          : (p.itemType === "Material" && p.conservationState === "Avariado"
+            ? '<span class="cat-pill" style="background:#fef3c7;color:#92400e;">Avariado</span>'
+            : '<span class="cat-pill">' + esc(p.origin || "Compra") + " · " + esc(p.conservationState || "Bom") + "</span>");
         return '<tr data-row="' + esc(p.id) + '">' +
           '<td><div class="resp-cell"><span class="resp-avatar">' + esc(UGS.initials(p.resp)) + "</span><span>" + esc(p.resp) + "</span></div></td>" +
           '<td><div style="display:flex;align-items:center;gap:9px;">' +
           (p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;" />' : "") +
-          '<div><div class="prod-name-main">' + esc(p.name) + '</div><div class="prod-sku">' + esc(p.id) + "</div></div></div></td>" +
+          '<div><div class="prod-name-main">' + esc(p.name) + '</div><div class="prod-sku">' + esc(p.id) + (p.batchNumber ? " · Lote " + esc(p.batchNumber) : "") + "</div></div></div></td>" +
           '<td><span class="cat-pill">' + esc(p.category) + "</span></td>" +
           '<td><div class="qty-stepper"><button type="button" class="qty-btn qty-btn--minus" data-action="dec" data-id="' + esc(p.id) + '" aria-label="Diminuir quantidade">-</button>' +
           '<span class="qty-val">' + p.qty + '</span><button type="button" class="qty-btn qty-btn--plus" data-action="inc" data-id="' + esc(p.id) + '" aria-label="Aumentar quantidade">+</button></div></td>' +
-          "<td><strong>" + UGS.money(p.qty * p.unitPrice) + "</strong></td>" +
+          "<td>" + stateBadge + "</td>" +
           '<td class="' + ex.cls + '" title="' + ex.tip + '">' + esc(p.expiry) + "</td>" +
           '<td><div class="action-btns">' +
+          (!p.isForDiscard && p.itemType === "Medicamento" ? '<button type="button" class="action-icon-btn" data-action="discard" data-id="' + esc(p.id) + '" title="Separar para descarte próprio" style="color:#b91c1c;">!</button>' : "") +
           '<button type="button" class="action-icon-btn" data-action="edit" data-id="' + esc(p.id) + '" title="Editar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>' +
           '<button type="button" class="action-icon-btn action-icon-btn--delete" data-action="delete" data-id="' + esc(p.id) + '" title="Excluir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>' +
           "</div></td></tr>";
@@ -113,12 +119,21 @@ UGS.page(function () {
     } else if (action === "dec") {
       if (item.qty <= 0) return;
       UGS.products.adjustQty(id, -1).then(function () { render(id); }).catch(function (err) { ui.toast(err.message, true); });
+    } else if (action === "discard") {
+      UGS.products.discard(id, "Separado pela enfermagem").then(function () {
+        render(id);
+        ui.toast("Lote separado para descarte em local próprio.");
+      }).catch(function (err) { ui.toast(err.message, true); });
     } else if (action === "edit") {
-      $("productModalTitle").textContent = "Editar Serviço / Insumo";
+      $("productModalTitle").textContent = "Editar Medicamento / Material";
       $("prodId").value = item.id; $("prodName").value = item.name;
       $("prodSku").value = item.id; $("prodSku").readOnly = true;
       $("prodCategory").value = item.category; $("prodResp").value = item.resp;
-      $("prodQty").value = item.qty; $("prodUnitPrice").value = item.unitPrice; $("prodExpiry").value = item.expiry;
+      $("prodItemType").value = item.itemType || "Medicamento";
+      $("prodOrigin").value = item.origin || "Compra";
+      $("prodConservation").value = item.conservationState || "Bom";
+      $("prodBatch").value = item.batchNumber || "";
+      $("prodQty").value = item.qty; $("prodExpiry").value = item.expiry;
       ui.openModal(productModal);
     } else if (action === "delete") {
       state.pendingDeleteId = item.id;
@@ -149,9 +164,12 @@ UGS.page(function () {
       code: sku,
       name: $("prodName").value.trim(),
       category: $("prodCategory").value,
+      itemType: $("prodItemType").value,
+      origin: $("prodOrigin").value,
+      conservationState: $("prodConservation").value,
+      batchNumber: $("prodBatch").value.trim(),
       resp: $("prodResp").value.trim(),
       qty: Number($("prodQty").value),
-      unitPrice: Number($("prodUnitPrice").value),
       expiry: $("prodExpiry").value
     };
     var req = existingId ? UGS.products.update(existingId, payload) : UGS.products.create(payload);

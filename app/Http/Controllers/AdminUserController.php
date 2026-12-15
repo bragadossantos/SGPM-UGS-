@@ -24,7 +24,7 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'role' => ['required', 'in:WEB,ADMIN'],
+            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'turno' => ['nullable', 'string', 'max:80'],
             'password' => ['required', 'string', 'min:6'],
             'avatar' => ['nullable', 'string'],
@@ -57,7 +57,7 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => ['required', 'in:WEB,ADMIN'],
+            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'turno' => ['nullable', 'string', 'max:80'],
             'password' => ['nullable', 'string', 'min:6'],
             'avatar' => ['sometimes', 'nullable', 'string'],

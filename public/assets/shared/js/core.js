@@ -17,6 +17,7 @@
   var PATHS = {
     login: "/login",
     admin: "/admin",
+    psychology: "/psicologia",
     web: "/dashboard",
     produtos: "/servicos",
     categorias: "/especialidades",
@@ -41,6 +42,9 @@
     products: Array.isArray(boot.products) ? boot.products : [],
     categories: Array.isArray(boot.categories) && boot.categories.length ? boot.categories : DEFAULT_CATEGORIES.slice(),
     orders: Array.isArray(boot.orders) ? boot.orders : [],
+    patients: Array.isArray(boot.patients) ? boot.patients : [],
+    communications: Array.isArray(boot.communications) ? boot.communications : [],
+    statistics: boot.statistics || {},
     users: Array.isArray(boot.users) ? boot.users : [],
     adminStats: boot.adminStats || { patientsCount: 0, hospitalReferrals: 0, emergencyCount: 0, classroomReturns: 0 }
   };
@@ -118,7 +122,11 @@
   /* ---------- sessão ---------- */
   var session = {
     get: function () { return state.user; },
-    homeFor: function (role) { return role === "ADMIN" ? PATHS.admin : PATHS.web; }
+    homeFor: function (role) {
+      if (role === "ADMIN") return PATHS.admin;
+      if (role === "PSICOLOGIA") return PATHS.psychology;
+      return PATHS.web;
+    }
   };
 
   function guard(roles) {
@@ -170,6 +178,26 @@
       return api("/api/v1/services/" + encodeURIComponent(code), { method: "DELETE" }).then(function () {
         state.products = state.products.filter(function (p) { return p.id !== code; });
         emit(KEYS.products);
+      });
+    },
+    discard: function (code, reason) {
+      return api("/api/v1/services/" + encodeURIComponent(code) + "/discard", { method: "POST", body: { reason: reason || "" } }).then(function (res) {
+        var idx = state.products.findIndex(function (p) { return p.id === code; });
+        if (idx !== -1) state.products[idx] = res.service;
+        emit(KEYS.products);
+        return res.service;
+      });
+    }
+  };
+
+  /* ---------- utentes / pacientes (RF01, RF02, RF04) ---------- */
+  var patients = {
+    all: function () { return state.patients.slice(); },
+    create: function (payload) {
+      return api("/api/v1/patients", { method: "POST", body: payload }).then(function (res) {
+        state.patients.unshift(res.patient);
+        emit(KEYS.utentes);
+        return res.patient;
       });
     }
   };
@@ -279,7 +307,7 @@
     DEFAULT_CATEGORIES: DEFAULT_CATEGORIES,
     state: state, api: api, onChange: onChange,
     session: session, guard: guard, logout: logout,
-    users: users, products: products, orders: orders, dispense: dispense, profile: profile,
+    users: users, products: products, patients: patients, orders: orders, dispense: dispense, profile: profile,
     toISO: toISO, daysUntil: daysUntil, addDays: addDays,
     esc: esc, initials: initials, money: money, debounce: debounce, compressImage: compressImage
   });

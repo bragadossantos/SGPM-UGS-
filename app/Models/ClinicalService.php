@@ -15,10 +15,17 @@ class ClinicalService extends Model
         'code',
         'name',
         'specialty_id',
+        'item_type',
+        'origin',
+        'batch_number',
         'responsible',
         'quantity',
         'unit_price',
         'expiry_date',
+        'status',
+        'conservation_state',
+        'observations',
+        'discarded_at',
         'sales_count',
         'image',
     ];
@@ -28,6 +35,7 @@ class ClinicalService extends Model
         'unit_price' => 'integer',
         'sales_count' => 'integer',
         'expiry_date' => 'date:Y-m-d',
+        'discarded_at' => 'datetime',
     ];
 
     public function specialty(): BelongsTo
@@ -45,16 +53,34 @@ class ClinicalService extends Model
         return $this->quantity <= 5;
     }
 
+    public function isExpired(): bool
+    {
+        return $this->expiry_date !== null && $this->expiry_date->isBefore(today());
+    }
+
+    public function isForDiscard(): bool
+    {
+        return $this->status === 'Descarte' || $this->isExpired();
+    }
+
     public function toFrontendArray(): array
     {
         return [
             'id' => $this->code,
             'name' => $this->name,
-            'category' => $this->specialty?->name ?? 'Clínica Geral',
+            'category' => $this->specialty?->name ?? 'Primeiros Socorros',
+            'itemType' => $this->item_type ?? 'Medicamento',
+            'origin' => $this->origin ?? 'Compra',
+            'batchNumber' => $this->batch_number ?? '',
             'resp' => $this->responsible,
             'qty' => (int) $this->quantity,
-            'unitPrice' => (int) $this->unit_price,
+            'unitPrice' => 0, // Regra 5.3: atendimento gratuito na enfermaria UGS
             'expiry' => $this->expiry_date ? $this->expiry_date->format('Y-m-d') : '',
+            'status' => $this->status ?? 'Activo',
+            'isExpired' => $this->isExpired(),
+            'isForDiscard' => $this->isForDiscard(),
+            'conservationState' => $this->conservation_state ?? 'Bom',
+            'observations' => $this->observations ?? '',
             'sales' => (int) $this->sales_count,
             'image' => $this->image ?? '',
         ];

@@ -25,7 +25,11 @@ class EnsureRole
                 return response()->json(['message' => 'Acesso restrito ao perfil autorizado.'], 403);
             }
 
-            return redirect($user->role === 'ADMIN' ? route('admin.index') : route('dashboard'));
+            return redirect(match ($user->role) {
+                'ADMIN' => route('admin.index'),
+                'PSICOLOGIA' => route('psychology.index'),
+                default => route('dashboard'),
+            });
         }
 
         return $next($request);

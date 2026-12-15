@@ -21,6 +21,16 @@ class ReportController extends Controller
         return response()->json($this->bootstrapService->forUser($request->user()));
     }
 
+    public function statistics(Request $request): JsonResponse
+    {
+        $period = (string) $request->query('period', 'monthly');
+        if (! in_array($period, ['daily', 'weekly', 'monthly'], true)) {
+            $period = 'monthly';
+        }
+
+        return response()->json($this->reportService->statistics($period));
+    }
+
     public function exportCsv(): StreamedResponse
     {
         return $this->reportService->exportServicesCsv();

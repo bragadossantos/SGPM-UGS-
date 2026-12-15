@@ -188,8 +188,9 @@
         <input type="email" id="colabEmail" required />
         <label>Perfil de Acesso</label>
         <select id="colabRole">
-          <option value="WEB">Médico(a) / Enfermeiro(a) — Turno</option>
-          <option value="ADMIN">Direção Clínica / Administração</option>
+          <option value="WEB">Enfermeiro(a) — Turno</option>
+          <option value="PSICOLOGIA">Psicólogo(a) — Acesso Separado</option>
+          <option value="ADMIN">Direção / Administração</option>
         </select>
         <label>Turno de Trabalho</label>
         <select id="colabTurno">

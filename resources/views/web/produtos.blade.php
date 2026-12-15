@@ -44,11 +44,11 @@
           <thead>
             <tr>
               <th>Profissional Resp.</th>
-              <th>Serviço / Insumo</th>
-              <th>Especialidade</th>
-              <th>Vagas / Qtd</th>
-              <th>Preço Total</th>
-              <th>Validade / Vigência</th>
+              <th>Medicamento / Material</th>
+              <th>Categoria</th>
+              <th>Stock (Qtd)</th>
+              <th>Origem / Estado</th>
+              <th>Validade (FEFO)</th>
               <th>Ações</th>
             </tr>
           </thead>
@@ -102,18 +102,46 @@
 
         <div class="form-grid-2">
           <div class="field-group">
-            <label class="field-label" for="prodQty">Vagas / Quantidade</label>
-            <input id="prodQty" class="field-input" type="number" min="0" step="1" required />
+            <label class="field-label" for="prodItemType">Tipo</label>
+            <select id="prodItemType" class="field-input">
+              <option value="Medicamento">Medicamento (Primeiros Socorros)</option>
+              <option value="Material">Material Clínico</option>
+              <option value="Procedimento">Procedimento</option>
+            </select>
           </div>
           <div class="field-group">
-            <label class="field-label" for="prodUnitPrice">Preço Unitário (Kz)</label>
-            <input id="prodUnitPrice" class="field-input" type="number" min="0" step="50" required />
+            <label class="field-label" for="prodOrigin">Origem</label>
+            <select id="prodOrigin" class="field-input">
+              <option value="Compra">Compra</option>
+              <option value="Doação">Doação</option>
+            </select>
           </div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="prodExpiry">Validade / Vigência</label>
-          <input id="prodExpiry" class="field-input" type="date" required />
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="prodQty">Quantidade em Stock</label>
+            <input id="prodQty" class="field-input" type="number" min="0" step="1" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="prodConservation">Conservação (Materiais)</label>
+            <select id="prodConservation" class="field-input">
+              <option value="Bom">Bom</option>
+              <option value="Razoável">Razoável</option>
+              <option value="Avariado">Avariado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="prodBatch">Lote / Património</label>
+            <input id="prodBatch" class="field-input" type="text" placeholder="Ex: LT-2026A" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="prodExpiry">Validade</label>
+            <input id="prodExpiry" class="field-input" type="date" required />
+          </div>
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">

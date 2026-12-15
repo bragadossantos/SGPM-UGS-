@@ -50,7 +50,7 @@ class AuthAndAccessTest extends TestCase
         $this->get('/servicos')->assertOk()->assertSee('Serviços Clínicos');
         $this->get('/especialidades')->assertOk()->assertSee('Especialidades Clínicas UGS');
         $this->get('/atendimentos')->assertOk()->assertSee('Atendimentos');
-        $this->get('/relatorios')->assertOk()->assertSee('Relatórios Clínicos');
+        $this->get('/relatorios')->assertOk()->assertSee('Relatórios da Enfermaria');
         $this->get('/perfil')->assertOk()->assertSee('Perfil do Profissional Clínico');
 
         // WEB role cannot access ADMIN panel

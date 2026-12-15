@@ -21,7 +21,11 @@ class PageController extends Controller
             return redirect()->route('login');
         }
 
-        return redirect($user->role === 'ADMIN' ? route('admin.index') : route('dashboard'));
+        return redirect(match ($user->role) {
+            'ADMIN' => route('admin.index'),
+            'PSICOLOGIA' => route('psychology.index'),
+            default => route('dashboard'),
+        });
     }
 
     public function dashboard(Request $request): View
@@ -69,6 +73,13 @@ class PageController extends Controller
     public function admin(Request $request): View
     {
         return view('admin.index', [
+            'bootstrap' => $this->bootstrap->forUser($request->user()),
+        ]);
+    }
+
+    public function psychology(Request $request): View
+    {
+        return view('psychology.index', [
             'bootstrap' => $this->bootstrap->forUser($request->user()),
         ]);
     }

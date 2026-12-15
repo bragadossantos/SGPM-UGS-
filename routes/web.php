@@ -4,7 +4,9 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClinicalServiceController;
+use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -20,7 +22,7 @@ Route::post('/auth/forgot/find', [AuthController::class, 'findAccount'])->name('
 Route::post('/auth/forgot/verify', [AuthController::class, 'verifyRecoveryCode'])->name('auth.forgot.verify');
 Route::post('/auth/forgot/reset', [AuthController::class, 'resetPassword'])->name('auth.forgot.reset');
 
-// Páginas do Painel Clínico (WEB e ADMIN)
+// Páginas da Enfermaria / Primeiros Socorros (WEB e ADMIN)
 Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
     Route::get('/servicos', [PageController::class, 'services'])->name('services.index');
@@ -32,24 +34,44 @@ Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {
     Route::get('/relatorios', [PageController::class, 'reports'])->name('reports.index');
     Route::get('/perfil', [PageController::class, 'profile'])->name('profile.index');
 
-    // API interna autenticada por sessão + CSRF
     Route::prefix('api/v1')->group(function () {
         Route::get('/bootstrap', [ReportController::class, 'bootstrap']);
 
+        // RF11 & RF12: Medicamentos (FEFO + Descarte) e Materiais
         Route::get('/services', [ClinicalServiceController::class, 'index']);
         Route::post('/services', [ClinicalServiceController::class, 'store']);
         Route::put('/services/{code}', [ClinicalServiceController::class, 'update']);
         Route::patch('/services/{code}/quantity', [ClinicalServiceController::class, 'adjustQuantity']);
+        Route::post('/services/{code}/discard', [ClinicalServiceController::class, 'discard']);
         Route::delete('/services/{code}', [ClinicalServiceController::class, 'destroy']);
 
+        // RF01, RF02, RF04, RF09, RF15: Utentes e Histórico
+        Route::get('/patients', [PatientController::class, 'index']);
+        Route::post('/patients', [PatientController::class, 'store']);
+        Route::put('/patients/{code}', [PatientController::class, 'update']);
+        Route::get('/patients/{code}/history', [PatientController::class, 'history']);
+
+        // RF03, RF05-RF10, RF15: Atendimentos, Triagem Manchester/Glasgow, Sinais Vitais, Reincidência
         Route::get('/attendances', [AttendanceController::class, 'index']);
         Route::post('/attendances', [AttendanceController::class, 'store']);
 
+        // RF14: Comunicações (encarregados e apoio ao estudante)
+        Route::get('/communications', [CommunicationController::class, 'index']);
+        Route::post('/communications', [CommunicationController::class, 'store']);
+
+        // RF13: Relatórios diários, semanais e mensais + CSV gratuito
+        Route::get('/reports/statistics', [ReportController::class, 'statistics']);
         Route::get('/reports/export-csv', [ReportController::class, 'exportCsv']);
 
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
     });
+});
+
+// Serviço de Psicologia — Acesso Separado e Confidencial (Sec. 6)
+Route::middleware(['auth', 'role:PSICOLOGIA,ADMIN'])->group(function () {
+    Route::get('/psicologia', [PageController::class, 'psychology'])->name('psychology.index');
+    Route::get('/api/v1/psychology/notifications', [CommunicationController::class, 'index']);
 });
 
 // Direção Clínica & Auditoria (apenas ADMIN)

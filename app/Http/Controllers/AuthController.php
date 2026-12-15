@@ -59,7 +59,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'role' => ['required', 'in:WEB,ADMIN'],
+            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'password' => ['required', 'string', 'min:6'],
         ], [
             'name.min' => 'Indique o nome completo.',
@@ -74,7 +74,11 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
             'turno' => 'Turno Registado',
-            'job_title' => $data['role'] === 'ADMIN' ? 'Direção Clínica' : 'Corpo Clínico / Enfermagem',
+            'job_title' => match ($data['role']) {
+                'ADMIN' => 'Direção / Administração',
+                'PSICOLOGIA' => 'Serviço de Psicologia',
+                default => 'Enfermagem / Primeiros Socorros',
+            },
             'department' => 'Clínica Universitária • Universidade Gregório Semedo',
         ]);
 
@@ -208,6 +212,10 @@ class AuthController extends Controller
 
     private function homeFor(User $user): string
     {
-        return $user->role === 'ADMIN' ? route('admin.index') : route('dashboard');
+        return match ($user->role) {
+            'ADMIN' => route('admin.index'),
+            'PSICOLOGIA' => route('psychology.index'),
+            default => route('dashboard'),
+        };
     }
 }

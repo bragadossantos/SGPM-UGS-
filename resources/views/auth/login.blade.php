@@ -86,8 +86,9 @@
           </form>
 
           <div class="demo-credentials">
-            <button type="button" class="chip-cred" data-email="clinica@ugs.edu.ao" data-pass="ugs2026">Corpo Clínico</button>
-            <button type="button" class="chip-cred chip-cred--admin" data-email="admin@ugs.edu.ao" data-pass="admin2026">Direção Clínica</button>
+            <button type="button" class="chip-cred" data-email="clinica@ugs.edu.ao" data-pass="ugs2026">Enfermagem</button>
+            <button type="button" class="chip-cred chip-cred--admin" data-email="admin@ugs.edu.ao" data-pass="admin2026">Direção</button>
+            <button type="button" class="chip-cred" data-email="psicologia@ugs.edu.ao" data-pass="psico2026">Psicologia</button>
           </div>
 
           <div class="campus-note">
@@ -141,8 +142,9 @@
                   <polyline points="17 11 19 13 23 9"></polyline>
                 </svg>
                 <select class="field-input field-select" id="regRole">
-                  <option value="WEB">Médico(a) / Enfermeiro(a) — Atendimento Clínico</option>
-                  <option value="ADMIN">Direção Clínica / Administração UGS</option>
+                  <option value="WEB">Enfermeiro(a) — Posto de Primeiros Socorros</option>
+                  <option value="PSICOLOGIA">Psicólogo(a) — Apoio ao Estudante (Separado)</option>
+                  <option value="ADMIN">Direção / Administração UGS</option>
                 </select>
               </div>
             </div>

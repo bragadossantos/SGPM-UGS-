@@ -56,12 +56,12 @@ class ClinicalOperationsTest extends TestCase
     {
         $this->actingAs($this->staff);
 
-        $service = ClinicalService::where('code', 'CLN-1024')->firstOrFail();
+        $service = ClinicalService::where('code', 'MED-1001')->firstOrFail();
         $initialQty = $service->quantity;
         $initialSales = $service->sales_count;
 
         $this->postJson('/api/v1/attendances', [
-            'productId' => 'CLN-1024',
+            'productId' => 'MED-1001',
             'qty' => 2,
             'requester' => 'Consultório 01 — Bloco A',
         ])->assertCreated()
@@ -70,7 +70,7 @@ class ClinicalOperationsTest extends TestCase
 
         // Exceeding available quantity must fail with 422
         $this->postJson('/api/v1/attendances', [
-            'productId' => 'CLN-1024',
+            'productId' => 'MED-1001',
             'qty' => 9999,
             'requester' => 'Consultório 01 — Bloco A',
         ])->assertStatus(422);
@@ -84,6 +84,6 @@ class ClinicalOperationsTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('content-type'));
         $content = $response->streamedContent();
-        $this->assertStringContainsString('CLN-1024', $content);
+        $this->assertStringContainsString('MED-1001', $content);
     }
 }
