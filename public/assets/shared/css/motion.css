@@ -1,0 +1,97 @@
+/* ==========================================================================
+   UGS Motion — design dinâmico partilhado (todas as páginas).
+   Respeita prefers-reduced-motion.
+   ========================================================================== */
+
+/* Ligações com aspecto de botão (a navegação agora é entre páginas reais) */
+a.nav-btn, a.user-chip, a.btn-sidebar-profile { text-decoration: none; }
+a.nav-btn { color: inherit; }
+a.user-chip { color: inherit; }
+a.btn-sidebar-profile { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Entrada escalonada dos cartões (índice definido por UGS.ui.reveal) */
+.reveal { animation: revealUp .6s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes revealUp { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* Elevação ao passar o rato */
+.glass-card, .kpi-box, .panel-card { transition: transform .28s ease, box-shadow .28s ease; }
+.glass-card:hover, .kpi-box:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(8, 30, 54, .12), inset 0 1px 1px rgba(255,255,255,.85); }
+.btn-primary, .btn-secondary { transition: transform .15s ease, box-shadow .2s ease, background-color .2s ease; }
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:active, .btn-secondary:active { transform: scale(.97); }
+.nav-btn { transition: background-color .2s ease, transform .2s ease, padding-left .2s ease; }
+.nav-btn:hover { transform: translateX(3px); }
+
+/* Linhas de tabela */
+.data-table tbody tr { animation: rowIn .4s ease backwards; animation-delay: calc(var(--r, 0) * 45ms); transition: background-color .2s ease; }
+.data-table tbody tr:hover { background: rgba(22, 82, 150, .05); }
+@keyframes rowIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.data-table tbody tr:nth-child(1){--r:0}
+.data-table tbody tr:nth-child(2){--r:1}
+.data-table tbody tr:nth-child(3){--r:2}
+.data-table tbody tr:nth-child(4){--r:3}
+.data-table tbody tr:nth-child(5){--r:4}
+.data-table tbody tr:nth-child(6){--r:5}
+.data-table tbody tr:nth-child(7){--r:6}
+.data-table tbody tr:nth-child(8){--r:7}
+.data-table tbody tr:nth-child(9){--r:8}
+.data-table tbody tr:nth-child(10){--r:9}
+.data-table tbody tr:nth-child(11){--r:10}
+.data-table tbody tr:nth-child(12){--r:11}
+
+.row-flash { animation: rowFlash 1.2s ease; }
+@keyframes rowFlash { 0% { background: rgba(243,112,33,.28); } 100% { background: transparent; } }
+
+/* Gráficos que "desenham" ao entrar */
+.draw-path { stroke-dasharray: var(--len, 600); stroke-dashoffset: var(--len, 600); animation: drawLine 1.3s ease .2s forwards; }
+@keyframes drawLine { to { stroke-dashoffset: 0; } }
+.fade-in-late { animation: fadeLate .8s ease .9s backwards; }
+@keyframes fadeLate { from { opacity: 0; } to { opacity: 1; } }
+.radar-poly { transform-box: fill-box; transform-origin: center; animation: radarIn .9s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+@keyframes radarIn { from { transform: scale(.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.chart-dot { animation: dotPop .4s ease backwards; animation-delay: calc(.9s + var(--d, 0) * 90ms); transform-box: fill-box; transform-origin: center; }
+@keyframes dotPop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Barras de progresso */
+.bar-track { height: 7px; border-radius: 99px; background: rgba(22,82,150,.12); overflow: hidden; margin-top: 10px; }
+.bar-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #165296, #f37021); transition: width 1.1s cubic-bezier(.2,.8,.2,1) .25s; }
+
+/* Alerta com pulso */
+.notif-dot { animation: dotPulse 1.8s ease-out infinite; }
+@keyframes dotPulse { 0% { box-shadow: 0 0 0 0 rgba(243,112,33,.55); } 70% { box-shadow: 0 0 0 8px rgba(243,112,33,0); } 100% { box-shadow: 0 0 0 0 rgba(243,112,33,0); } }
+
+/* Toast de erro */
+.toast.is-error { border-color: rgba(220,38,38,.6); }
+.toast.is-error .toast-dot { background: #dc2626; }
+
+/* Lista de actividade / listas compactas */
+.activity-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.activity-item { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px dashed rgba(22,82,150,.14); font-size: 12.5px; color: var(--text-secondary); animation: rowIn .4s ease backwards; animation-delay: calc(var(--r, 0) * 60ms); }
+.activity-item:last-child { border-bottom: 0; }
+.activity-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan-400); flex-shrink: 0; }
+.activity-dot--ok { background: #0f766e; }
+.activity-dot--warn { background: #d97706; }
+.activity-dot--danger { background: #dc2626; }
+.activity-main { flex: 1; min-width: 0; }
+.activity-main strong { color: var(--text-primary); font-weight: 600; }
+.activity-meta { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.empty-state { text-align: center; padding: 22px 10px; color: var(--text-muted); font-size: 12.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .data-table tbody tr, .activity-item, .draw-path, .radar-poly, .chart-dot, .fade-in-late, .notif-dot { animation: none !important; }
+  .draw-path { stroke-dashoffset: 0; }
+  .bar-fill { transition: none; }
+  .glass-card:hover, .kpi-box:hover, .nav-btn:hover { transform: none; }
+}
+
+/* ---- Administração: mesmos efeitos nas classes do painel admin ---- */
+.admin-tab.is-active { animation: tabIn .4s ease; }
+@keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.admin-table tbody tr { animation: rowIn .4s ease backwards; transition: background-color .2s ease; }
+.admin-table tbody tr:hover { background: rgba(22, 82, 150, .05); }
+.admin-table tbody tr:nth-child(1) { animation-delay: 0s; } .admin-table tbody tr:nth-child(2) { animation-delay: .045s; }
+.admin-table tbody tr:nth-child(3) { animation-delay: .09s; } .admin-table tbody tr:nth-child(4) { animation-delay: .135s; }
+.admin-table tbody tr:nth-child(5) { animation-delay: .18s; } .admin-table tbody tr:nth-child(n+6) { animation-delay: .22s; }
+.admin-nav-btn { transition: background-color .2s ease, transform .2s ease; }
+.admin-nav-btn:hover { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .admin-tab.is-active, .admin-table tbody tr { animation: none !important; } }

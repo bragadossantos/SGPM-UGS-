@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
+class AdminUserController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        $users = User::orderBy('id')
+            ->get()
+            ->map(fn (User $u) => $u->toFrontendArray());
+
+        return response()->json(['users' => $users]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:150'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
+            'turno' => ['nullable', 'string', 'max:80'],
+            'password' => ['required', 'string', 'min:6'],
+            'avatar' => ['nullable', 'string'],
+        ], [
+            'email.unique' => 'Já existe um colaborador registado com este e-mail.',
+        ]);
+
+        $user = User::create([
+            'code' => User::generateNextCode(),
+            'name' => trim($data['name']),
+            'email' => strtolower(trim($data['email'])),
+            'role' => $data['role'],
+            'turno' => ($data['turno'] ?? null) ?: 'Manhã (07h30 - 15h00)',
+            'job_title' => $data['role'] === 'ADMIN' ? 'Direção Clínica' : 'Corpo Clínico / Enfermagem',
+            'department' => 'Clínica Universitária • Universidade Gregório Semedo',
+            'password' => Hash::make($data['password']),
+            'avatar' => ($data['avatar'] ?? null) ?: null,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'user' => $user->toFrontendArray(),
+        ], 201);
+    }
+
+    public function update(Request $request, string $code): JsonResponse
+    {
+        $user = User::where('code', $code)->firstOrFail();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:150'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
+            'turno' => ['nullable', 'string', 'max:80'],
+            'password' => ['nullable', 'string', 'min:6'],
+            'avatar' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        $user->fill([
+            'name' => trim($data['name']),
+            'email' => strtolower(trim($data['email'])),
+            'role' => $data['role'],
+            'turno' => ($data['turno'] ?? null) ?: $user->turno,
+        ]);
+
+        if (! empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
+        }
+
+        if (array_key_exists('avatar', $data)) {
+            $user->avatar = $data['avatar'] ?: null;
+        }
+
+        $user->save();
+
+        return response()->json([
+            'ok' => true,
+            'user' => $user->toFrontendArray(),
+        ]);
+    }
+
+    public function destroy(Request $request, string $code): JsonResponse
+    {
+        $user = User::where('code', $code)->firstOrFail();
+
+        if ($request->user()->id === $user->id) {
+            return response()->json([
+                'message' => 'Não é possível remover a sua própria conta activa.',
+            ], 422);
+        }
+
+        $user->delete();
+
+        return response()->json(['ok' => true]);
+    }
+}
