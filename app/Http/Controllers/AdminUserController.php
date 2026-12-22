@@ -32,14 +32,29 @@ class AdminUserController extends Controller
             'email.unique' => 'Já existe um colaborador registado com este e-mail.',
         ]);
 
+        [$jobTitle, $department] = match ($data['role']) {
+            'ADMIN' => [
+                'Direção / Administração',
+                'Direção da Enfermaria • UGS',
+            ],
+            'PSICOLOGIA' => [
+                'Serviço de Psicologia',
+                'Serviço de Apoio ao Estudante & Psicologia • UGS',
+            ],
+            'WEB' => [
+                'Enfermagem / Primeiros Socorros',
+                'Enfermaria • Universidade Gregório Semedo',
+            ],
+        };
+
         $user = User::create([
             'code' => User::generateNextCode(),
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
             'role' => $data['role'],
             'turno' => ($data['turno'] ?? null) ?: 'Manhã (07h30 - 15h00)',
-            'job_title' => $data['role'] === 'ADMIN' ? 'Direção Clínica' : 'Corpo Clínico / Enfermagem',
-            'department' => 'Clínica Universitária • Universidade Gregório Semedo',
+            'job_title' => $jobTitle,
+            'department' => $department,
             'password' => Hash::make($data['password']),
             'avatar' => ($data['avatar'] ?? null) ?: null,
         ]);
@@ -63,11 +78,28 @@ class AdminUserController extends Controller
             'avatar' => ['sometimes', 'nullable', 'string'],
         ]);
 
+        [$jobTitle, $department] = match ($data['role']) {
+            'ADMIN' => [
+                'Direção / Administração',
+                'Direção da Enfermaria • UGS',
+            ],
+            'PSICOLOGIA' => [
+                'Serviço de Psicologia',
+                'Serviço de Apoio ao Estudante & Psicologia • UGS',
+            ],
+            'WEB' => [
+                'Enfermagem / Primeiros Socorros',
+                'Enfermaria • Universidade Gregório Semedo',
+            ],
+        };
+
         $user->fill([
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
             'role' => $data['role'],
             'turno' => ($data['turno'] ?? null) ?: $user->turno,
+            'job_title' => $jobTitle,
+            'department' => $department,
         ]);
 
         if (! empty($data['password'])) {

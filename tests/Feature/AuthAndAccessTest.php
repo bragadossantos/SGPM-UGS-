@@ -89,6 +89,28 @@ class AuthAndAccessTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'helena@ugs.edu.ao']);
     }
 
+    public function test_admin_creates_psychology_user_with_correct_job_title_and_department(): void
+    {
+        $this->postJson('/auth/login', [
+            'email' => 'admin@ugs.edu.ao',
+            'password' => 'admin2026',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/admin/users', [
+            'name' => 'Dra. Ana Psicologia',
+            'email' => 'ana.psicologia@ugs.edu.ao',
+            'role' => 'PSICOLOGIA',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'ana.psicologia@ugs.edu.ao',
+            'role' => 'PSICOLOGIA',
+            'job_title' => 'Serviço de Psicologia',
+            'department' => 'Serviço de Apoio ao Estudante & Psicologia • UGS',
+        ]);
+    }
+
     public function test_invalid_login_returns_validation_error(): void
     {
         $this->postJson('/auth/login', [
