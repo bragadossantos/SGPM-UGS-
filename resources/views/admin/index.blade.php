@@ -119,7 +119,7 @@
                   <th>Serviço / Insumo</th>
                   <th>Especialidade</th>
                   <th>Vagas / Qtd</th>
-                  <th>Preço (Kz)</th>
+                  <th>Origem / Estado</th>
                   <th>Validade</th>
                   <th>Acções</th>
                 </tr>
@@ -227,45 +227,75 @@
             <button type="button" class="btn-outline-dark" id="btnClearProdImg" style="align-self:flex-start;padding:4px 8px;font-size:11px;">Limpar Imagem</button>
           </div>
         </div>
+
         <div class="form-row-2">
           <div>
-            <label>Nome do Serviço / Insumo</label>
+            <label for="adminProdNome">Nome do Serviço / Insumo</label>
             <input type="text" id="adminProdNome" placeholder="Ex: Consulta de Clínica Geral" required />
           </div>
           <div>
-            <label>Código Clínico</label>
+            <label for="adminProdSku">Código Clínico</label>
             <input type="text" id="adminProdSku" placeholder="CLN-1200" required />
           </div>
         </div>
+
         <div class="form-row-2">
           <div>
-            <label>Especialidade</label>
-            <select id="adminProdCat">
-              <option value="Clínica Geral">Clínica Geral</option>
-              <option value="Enfermagem &amp; Triagem">Enfermagem &amp; Triagem</option>
-              <option value="Análises Clínicas">Análises Clínicas</option>
-              <option value="Estomatologia">Estomatologia</option>
-              <option value="Psicologia Clínica">Psicologia Clínica</option>
-              <option value="Pequenos Procedimentos">Pequenos Procedimentos</option>
+            <label for="adminProdCat">Especialidade / Categoria</label>
+            <select id="adminProdCat" required>
+              <option value="">A carregar categorias...</option>
             </select>
           </div>
           <div>
-            <label>Responsável</label>
-            <input type="text" id="adminProdResp" placeholder="Dra. Ana Mendes" required />
+            <label for="adminProdType">Tipo</label>
+            <select id="adminProdType" required>
+              <option value="Medicamento">Medicamento</option>
+              <option value="Material">Material</option>
+              <option value="Procedimento">Procedimento</option>
+            </select>
           </div>
         </div>
+
         <div class="form-row-2">
           <div>
-            <label>Vagas / Quantidade</label>
-            <input type="number" id="adminProdQty" min="0" step="1" required />
+            <label for="adminProdOrigin">Origem</label>
+            <select id="adminProdOrigin" required>
+              <option value="Compra">Compra</option>
+              <option value="Doação">Doação</option>
+            </select>
           </div>
           <div>
-            <label>Valor / Tarifa (Kz)</label>
-            <input type="number" id="adminProdPrice" min="0" step="50" required />
+            <label for="adminProdBatch">Número do Lote</label>
+            <input type="text" id="adminProdBatch" placeholder="Ex: LOT-2026-001" />
           </div>
         </div>
-        <label>Data de Validade</label>
-        <input type="date" id="adminProdExpiry" required />
+
+        <div class="form-row-2">
+          <div>
+            <label for="adminProdResp">Responsável</label>
+            <input type="text" id="adminProdResp" placeholder="Dra. Ana Mendes" required />
+          </div>
+          <div>
+            <label for="adminProdQty">Vagas / Quantidade</label>
+            <input type="number" id="adminProdQty" min="0" step="1" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <label for="adminProdConservation">Estado de Conservação</label>
+            <select id="adminProdConservation" required>
+              <option value="Bom">Bom</option>
+              <option value="Razoável">Razoável</option>
+              <option value="Avariado">Avariado</option>
+            </select>
+          </div>
+          <div>
+            <label for="adminProdExpiry">Data de Validade</label>
+            <input type="date" id="adminProdExpiry" required />
+          </div>
+        </div>
+
         <div class="modal-actions">
           <button type="button" class="btn-outline-dark" id="btnCloseProduto">Cancelar</button>
           <button type="submit" class="btn-primary">Guardar Registo</button>
