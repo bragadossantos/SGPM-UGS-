@@ -28,3 +28,7 @@ auth.json
 *.swp
 .DS_Store
 Thumbs.db
+
+# Base de dados local (SQLite)
+/database/*.sqlite
+/database/*.sqlite-journal
