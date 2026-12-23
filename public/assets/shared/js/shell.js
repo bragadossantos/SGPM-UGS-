@@ -73,7 +73,7 @@
       '<button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">' + ICON_MENU + "</button>" +
       '<div class="global-search-wrap">' + ICON_SEARCH +
       '<input id="globalSearchInput" class="global-search-input" type="search" placeholder="Pesquisar consulta, código ou médico..." /></div></div>' +
-      '<div class="topbar-right"><button type="button" class="icon-pill-btn" id="alertsBtn" title="Alertas Clínicos & Disponibilidade"><span class="notif-dot" aria-hidden="true"></span><span id="alertsCountText">0 Alertas</span></button>' +
+      '<div class="topbar-right"><button type="button" class="icon-pill-btn" id="alertsBtn" title="Alertas de Stock, Validade e Avarias"><span class="notif-dot" aria-hidden="true"></span><span id="alertsCountText">0 Alertas</span></button>' +
       '<button type="button" class="icon-pill-btn" id="logoutBtn" title="Terminar sessão">' + ICON_OUT.replace("<svg ", '<svg width="15" height="15" ') + "<span>Sair</span></button>" +
       '<a class="user-chip" id="topProfileBtn" href="/perfil" title="Abrir Perfil Clínico"><div class="user-avatar" id="topAvatar">UG</div>' +
       '<div class="user-chip-info"><span class="user-chip-name" id="topUserName"></span><span class="user-chip-email" id="topUserEmail"></span></div></a>' +
@@ -85,13 +85,40 @@
     d.body.insertBefore(frag, d.body.firstChild);
   }
 
+  function isDiscard(product) {
+    return product.isForDiscard === true;
+  }
+
+  function isLowActive(product) {
+    return !isDiscard(product) && UGS.products.isLow(product);
+  }
+
+  function isDamagedMaterial(product) {
+    return product.itemType === "Material" &&
+      product.conservationState === "Avariado";
+  }
+
+  function isAlert(product) {
+    return isDiscard(product) ||
+      isLowActive(product) ||
+      isDamagedMaterial(product);
+  }
+
   function refresh() {
     var list = UGS.products.all();
-    var low = list.filter(UGS.products.isLow).length;
+    var alertCount = list.filter(isAlert).length;
+
     var badge = d.getElementById("navProductsCount");
     if (badge) badge.textContent = list.length;
-    d.getElementById("alertsCountText").textContent = low + (low === 1 ? " Alerta" : " Alertas");
-    d.querySelector(".notif-dot").style.display = low ? "" : "none";
+
+    var alertsText = d.getElementById("alertsCountText");
+    if (alertsText) {
+      alertsText.textContent = alertCount +
+        (alertCount === 1 ? " Alerta" : " Alertas");
+    }
+
+    var dot = d.querySelector(".notif-dot");
+    if (dot) dot.style.display = alertCount ? "" : "none";
 
     var p = UGS.profile.get();
     var av = d.getElementById("topAvatar");
