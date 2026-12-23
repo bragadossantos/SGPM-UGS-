@@ -46,6 +46,7 @@
     communications: Array.isArray(boot.communications) ? boot.communications : [],
     statistics: boot.statistics || {},
     users: Array.isArray(boot.users) ? boot.users : [],
+    auditLogs: Array.isArray(boot.auditLogs) ? boot.auditLogs : [],
     adminStats: boot.adminStats || { patientsCount: 0, hospitalReferrals: 0, emergencyCount: 0, classroomReturns: 0 }
   };
 
