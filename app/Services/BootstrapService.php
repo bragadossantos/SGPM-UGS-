@@ -18,7 +18,7 @@ class BootstrapService
     ) {
     }
 
-    public function forUser(?User $user): array
+    public function forUser(?User $user, string $page = 'default'): array
     {
         if (! $user) {
             return ['user' => null];
@@ -41,62 +41,90 @@ class BootstrapService
             ];
         }
 
-        // RF11 (FEFO): Ordenar medicamentos por validade mais próxima
-        $services = ClinicalService::with('specialty')
-            ->orderBy('expiry_date', 'asc')
-            ->get()
-            ->map(fn (ClinicalService $service) => $service->toFrontendArray())
-            ->values()
-            ->all();
-
-        $categories = Specialty::orderBy('id')->pluck('name')->all();
-
-        // Regra 5.3: Urgentes sempre primeiro na lista de atendimentos do dia, depois mais recentes
-        $orders = Attendance::with(['clinicalService', 'patient', 'user'])
-            ->orderByDesc('attended_at')
-            ->orderByDesc('id')
-            ->get()
-            ->sortBy(fn (Attendance $a) => sprintf(
-                '%s-%d-%06d',
-                str_replace('-', '', (string) $a->attended_at?->format('Y-m-d')) === now()->format('Ymd') ? '0' : '1',
-                $this->triage->priorityRank($a->manchester_level),
-                999999 - $a->id
-            ))
-            ->map(fn (Attendance $attendance) => $attendance->toFrontendArray())
-            ->values()
-            ->all();
-
-        $patients = Patient::with('attendances')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Patient $p) => $p->toFrontendArray())
-            ->values()
-            ->all();
-
-        $communications = Communication::with(['patient', 'attendance', 'user'])
-            ->latest('notified_at')
-            ->limit(25)
-            ->get()
-            ->map(fn (Communication $c) => $c->toFrontendArray())
-            ->values()
-            ->all();
-
         $payload = [
             'user' => $user->toFrontendArray(),
             'profile' => $user->toProfileArray(),
-            'products' => $services,
-            'categories' => $categories,
-            'orders' => $orders,
-            'patients' => $patients,
-            'communications' => $communications,
-            'statistics' => [
+        ];
+
+        $isDefault = $page === 'default';
+        $needsProducts = $isDefault || in_array($page, ['dashboard', 'services', 'specialties', 'attendances', 'reports', 'admin', 'profile'], true);
+        $needsCategories = $isDefault || in_array($page, ['dashboard', 'services', 'specialties', 'attendances', 'reports', 'admin'], true);
+        $needsOrders = $isDefault || in_array($page, ['dashboard', 'attendances', 'admin'], true);
+        $needsPatients = $isDefault || $page === 'attendances';
+        $needsCommunications = $isDefault;
+        $needsStatistics = $isDefault || $page === 'reports';
+        $needsAdmin = $user->role === 'ADMIN' && ($isDefault || $page === 'admin');
+
+        // RF11 (FEFO): Ordenar medicamentos por validade mais próxima
+        if ($needsProducts) {
+            $payload['products'] = ClinicalService::with('specialty')
+                ->orderBy('expiry_date', 'asc')
+                ->get()
+                ->map(fn (ClinicalService $service) => $service->toFrontendArray())
+                ->values()
+                ->all();
+        }
+
+        if ($needsCategories) {
+            $payload['categories'] = Specialty::orderBy('id')->pluck('name')->all();
+        }
+
+        // Regra 5.3: Ordenação por data descendente, prioridade Manchester ascendente e id descendente
+        if ($needsOrders) {
+            $payload['orders'] = Attendance::with(['clinicalService', 'patient', 'user'])
+                ->orderByDesc('attended_at')
+                ->orderByDesc('id')
+                ->get()
+                ->sort(function (Attendance $a, Attendance $b): int {
+                    $dateCmp = strcmp(
+                        (string) $b->attended_at?->format('Y-m-d'),
+                        (string) $a->attended_at?->format('Y-m-d')
+                    );
+                    if ($dateCmp !== 0) {
+                        return $dateCmp;
+                    }
+
+                    $priorityCmp = $this->triage->priorityRank($a->manchester_level)
+                        <=> $this->triage->priorityRank($b->manchester_level);
+                    if ($priorityCmp !== 0) {
+                        return $priorityCmp;
+                    }
+
+                    return $b->id <=> $a->id;
+                })
+                ->map(fn (Attendance $attendance) => $attendance->toFrontendArray())
+                ->values()
+                ->all();
+        }
+
+        if ($needsPatients) {
+            $payload['patients'] = Patient::with('attendances')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Patient $p) => $p->toFrontendArray())
+                ->values()
+                ->all();
+        }
+
+        if ($needsCommunications) {
+            $payload['communications'] = Communication::with(['patient', 'attendance', 'user'])
+                ->latest('notified_at')
+                ->limit(25)
+                ->get()
+                ->map(fn (Communication $c) => $c->toFrontendArray())
+                ->values()
+                ->all();
+        }
+
+        if ($needsStatistics) {
+            $payload['statistics'] = [
                 'daily' => $this->reports->statistics('daily'),
                 'weekly' => $this->reports->statistics('weekly'),
                 'monthly' => $this->reports->statistics('monthly'),
-            ],
-        ];
+            ];
+        }
 
-        if ($user->role === 'ADMIN') {
+        if ($needsAdmin) {
             $payload['users'] = User::orderBy('id')
                 ->get()
                 ->map(fn (User $u) => $u->toFrontendArray())

@@ -31,56 +31,56 @@ class PageController extends Controller
     public function dashboard(Request $request): View
     {
         return view('web.dashboard', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'dashboard'),
         ]);
     }
 
     public function services(Request $request): View
     {
         return view('web.produtos', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'services'),
         ]);
     }
 
     public function specialties(Request $request): View
     {
         return view('web.categorias', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'specialties'),
         ]);
     }
 
     public function attendances(Request $request): View
     {
         return view('web.dispensacoes', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'attendances'),
         ]);
     }
 
     public function reports(Request $request): View
     {
         return view('web.relatorios', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'reports'),
         ]);
     }
 
     public function profile(Request $request): View
     {
         return view('web.perfil', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'profile'),
         ]);
     }
 
     public function admin(Request $request): View
     {
         return view('admin.index', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'admin'),
         ]);
     }
 
     public function psychology(Request $request): View
     {
         return view('psychology.index', [
-            'bootstrap' => $this->bootstrap->forUser($request->user()),
+            'bootstrap' => $this->bootstrap->forUser($request->user(), 'psychology'),
         ]);
     }
 }
