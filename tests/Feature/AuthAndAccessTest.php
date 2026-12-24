@@ -2,9 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\PasswordRecoveryCodeMail;
+use App\Models\PasswordRecoveryCode;
 use App\Models\User;
 use Database\Seeders\ClinicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthAndAccessTest extends TestCase
@@ -119,30 +124,56 @@ class AuthAndAccessTest extends TestCase
 
     public function test_user_can_register_and_recover_password(): void
     {
+        Mail::fake();
+        $password = Str::random(16);
+        $newPassword = Str::random(16);
+
         $this->postJson('/auth/register', [
             'name' => 'Dr. Pedro Manuel',
             'email' => 'pedro@ugs.edu.ao',
             'role' => 'WEB',
-            'password' => 'senha123',
+            'password' => $password,
         ])->assertCreated();
 
         $this->postJson('/auth/logout')->assertOk();
 
-        $find = $this->postJson('/auth/forgot/find', ['email' => 'pedro@ugs.edu.ao'])->assertOk();
-        $code = $find->json('code');
+        $find = $this->postJson('/auth/forgot/find', ['email' => 'pedro@ugs.edu.ao'])
+            ->assertOk()
+            ->assertExactJson([
+                'ok' => true,
+                'message' => 'Se o e-mail existir, enviaremos um código de recuperação.',
+            ])
+            ->assertJsonMissingPath('code');
+        $this->postJson('/auth/forgot/find', ['email' => 'unknown@ugs.edu.ao'])
+            ->assertOk()
+            ->assertExactJson($find->json());
+
+        $mails = Mail::sent(PasswordRecoveryCodeMail::class);
+        $this->assertCount(1, $mails);
+        $mail = $mails->first();
+        $this->assertNotNull($mail);
+        $this->assertSame('pedro@ugs.edu.ao', $mail->to[0]['address']);
+        $code = $mail->code;
+        $recoveryCode = PasswordRecoveryCode::firstOrFail();
+        $this->assertTrue(Hash::check($code, $recoveryCode->code));
 
         $this->postJson('/auth/forgot/verify', ['email' => 'pedro@ugs.edu.ao', 'code' => $code])->assertOk();
         $this->postJson('/auth/forgot/reset', [
             'email' => 'pedro@ugs.edu.ao',
             'code' => $code,
-            'password' => 'novasenha123',
+            'password' => $newPassword,
         ])->assertOk();
+        $this->assertDatabaseMissing('password_recovery_codes', ['id' => $recoveryCode->id]);
+        $this->postJson('/auth/forgot/verify', [
+            'email' => 'pedro@ugs.edu.ao',
+            'code' => $code,
+        ])->assertStatus(422);
 
         $this->postJson('/auth/logout')->assertOk();
 
         $this->postJson('/auth/login', [
             'email' => 'pedro@ugs.edu.ao',
-            'password' => 'novasenha123',
+            'password' => $newPassword,
         ])->assertOk();
     }
 
