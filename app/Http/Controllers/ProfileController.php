@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ImagemBase64;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ class ProfileController extends Controller
             'role' => ['nullable', 'string', 'max:120'],
             'license' => ['nullable', 'string', 'max:80'],
             'dept' => ['nullable', 'string', 'max:180'],
-            'avatar' => ['nullable', 'string'],
+            'avatar' => ['nullable', new ImagemBase64],
         ]);
 
         $user->fill([

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ImagemBase64;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +28,7 @@ class AdminUserController extends Controller
             'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'turno' => ['nullable', 'string', 'max:80'],
             'password' => ['required', 'string', 'min:6'],
-            'avatar' => ['nullable', 'string'],
+            'avatar' => ['nullable', new ImagemBase64],
         ], [
             'email.unique' => 'Já existe um colaborador registado com este e-mail.',
         ]);
@@ -75,7 +76,7 @@ class AdminUserController extends Controller
             'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'turno' => ['nullable', 'string', 'max:80'],
             'password' => ['nullable', 'string', 'min:6'],
-            'avatar' => ['sometimes', 'nullable', 'string'],
+            'avatar' => ['sometimes', 'nullable', new ImagemBase64],
         ]);
 
         [$jobTitle, $department] = match ($data['role']) {

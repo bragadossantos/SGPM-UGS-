@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\ClinicalService;
+use App\Support\CsvSanitizer;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -92,17 +93,17 @@ class ReportService
 
             foreach ($services as $s) {
                 fputcsv($out, [
-                    $s->code,
-                    $s->name,
-                    $s->item_type,
-                    $s->specialty?->name ?? '',
-                    $s->origin,
-                    $s->batch_number ?? '',
-                    $s->responsible,
+                    CsvSanitizer::sanitize($s->code),
+                    CsvSanitizer::sanitize($s->name),
+                    CsvSanitizer::sanitize($s->item_type),
+                    CsvSanitizer::sanitize($s->specialty?->name ?? ''),
+                    CsvSanitizer::sanitize($s->origin),
+                    CsvSanitizer::sanitize($s->batch_number),
+                    CsvSanitizer::sanitize($s->responsible),
                     $s->quantity,
-                    $s->isForDiscard() ? 'Descarte / Expirado' : $s->status,
-                    $s->conservation_state ?? 'Bom',
-                    $s->expiry_date ? $s->expiry_date->format('Y-m-d') : '',
+                    CsvSanitizer::sanitize($s->isForDiscard() ? 'Descarte / Expirado' : $s->status),
+                    CsvSanitizer::sanitize($s->conservation_state ?? 'Bom'),
+                    CsvSanitizer::sanitize($s->expiry_date?->format('Y-m-d') ?? ''),
                 ]);
             }
 
