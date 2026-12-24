@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\ClinicalService;
+use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\User;
 use Database\Seeders\ClinicSeeder;
@@ -162,6 +164,67 @@ class InfirmaryRequirementsTest extends TestCase
 
         $this->assertDatabaseHas('communications', [
             'type' => 'apoio_estudante_reincidencia',
+        ]);
+    }
+
+    public function test_be_u5_recurrence_normalizes_accents_spaces_and_respects_time_window(): void
+    {
+        $this->actingAs($this->nurse);
+
+        $patient = Patient::where('code', 'PAC-002')->firstOrFail();
+        $service = ClinicalService::where('code', 'MED-1002')->firstOrFail();
+
+        // Atendimento antigo fora da janela de 30 dias não deve contar
+        Attendance::create([
+            'code' => '#ATD-900',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'patient_id' => $patient->id,
+            'requester' => $patient->name,
+            'chief_complaint' => 'Dor de cabeça',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Pouco Urgente',
+            'destination' => 'Sala de Aula',
+            'attended_at' => now()->subDays(45)->toDateString(),
+            'user_id' => $this->nurse->id,
+        ]);
+
+        // Variações de acentos, maiúsculas e espaços dentro da janela
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'dor de cabeça',
+        ])->assertCreated()
+            ->assertJsonPath('order.isRecurrent', false)
+            ->assertJsonPath('order.recurrenceCount', 1);
+
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Dor de cabeca',
+        ])->assertCreated()
+            ->assertJsonPath('order.isRecurrent', false)
+            ->assertJsonPath('order.recurrenceCount', 2);
+
+        $third = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => '  dor   de  cabeça ',
+        ])->assertCreated();
+
+        $third->assertJsonPath('order.isRecurrent', true)
+            ->assertJsonPath('order.recurrenceCount', 3);
+
+        $this->assertDatabaseHas('communications', [
+            'type' => 'apoio_estudante_reincidencia',
+            'patient_id' => $patient->id,
         ]);
     }
 
