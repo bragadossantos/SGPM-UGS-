@@ -227,14 +227,13 @@ class AttendanceService
 
     private function nextAttendanceNumber(): int
     {
-        $max = 400;
-        foreach (Attendance::pluck('code') as $code) {
-            $num = (int) preg_replace('/\D+/', '', (string) $code);
-            if ($num > $max) {
-                $max = $num;
-            }
-        }
+        $latest = Attendance::query()
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first(['id', 'code']);
 
-        return $max + 1;
+        $lastNumber = $latest ? (int) preg_replace('/\D+/', '', (string) $latest->code) : 400;
+
+        return max($lastNumber, 400) + 1;
     }
 }
