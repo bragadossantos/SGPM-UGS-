@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\ClinicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthAndAccessTest extends TestCase
@@ -119,11 +120,13 @@ class AuthAndAccessTest extends TestCase
 
     public function test_user_can_register_and_recover_password(): void
     {
+        $password = Str::random(16);
+        $newPassword = Str::random(16);
+
         $this->postJson('/auth/register', [
             'name' => 'Dr. Pedro Manuel',
             'email' => 'pedro@ugs.edu.ao',
-            'role' => 'WEB',
-            'password' => 'senha123',
+            'password' => $password,
         ])->assertCreated();
 
         $this->postJson('/auth/logout')->assertOk();
@@ -135,15 +138,34 @@ class AuthAndAccessTest extends TestCase
         $this->postJson('/auth/forgot/reset', [
             'email' => 'pedro@ugs.edu.ao',
             'code' => $code,
-            'password' => 'novasenha123',
+            'password' => $newPassword,
         ])->assertOk();
 
         $this->postJson('/auth/logout')->assertOk();
 
         $this->postJson('/auth/login', [
             'email' => 'pedro@ugs.edu.ao',
-            'password' => 'novasenha123',
+            'password' => $newPassword,
         ])->assertOk();
+    }
+
+    public function test_public_registration_never_creates_privileged_roles(): void
+    {
+        foreach (['ADMIN', 'PSICOLOGIA'] as $role) {
+            $email = Str::lower(Str::random(12)) . '@ugs.edu.ao';
+
+            $this->postJson('/auth/register', [
+                'name' => 'Conta de teste',
+                'email' => $email,
+                'role' => $role,
+                'password' => Str::random(16),
+            ])->assertCreated();
+
+            $this->assertDatabaseHas('users', [
+                'email' => $email,
+                'role' => 'WEB',
+            ]);
+        }
     }
 
     public function test_user_can_update_own_profile(): void
