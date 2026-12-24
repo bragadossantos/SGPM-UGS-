@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\ClinicalService;
 use App\Models\User;
 use Database\Seeders\ClinicSeeder;
@@ -49,7 +50,46 @@ class ClinicalOperationsTest extends TestCase
         ])->assertOk()->assertJsonPath('service.name', 'Electrocardiograma Digital');
 
         $this->deleteJson('/api/v1/services/CLN-2001')->assertOk();
-        $this->assertDatabaseMissing('clinical_services', ['code' => 'CLN-2001']);
+        $this->assertSoftDeleted('clinical_services', ['code' => 'CLN-2001']);
+    }
+
+    public function test_be_u4_discarded_or_expired_lot_cannot_adjust_stock_and_soft_delete_preserves_history(): void
+    {
+        $this->actingAs($this->staff);
+
+        // MED-1006 está expirado / em descarte -> ajuste de stock bloqueado com 422
+        $discarded = ClinicalService::where('code', 'MED-1006')->firstOrFail();
+        $initialDiscardedQty = $discarded->quantity;
+
+        $this->patchJson('/api/v1/services/MED-1006/quantity', ['delta' => 5])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['delta']);
+
+        $this->assertSame($initialDiscardedQty, $discarded->fresh()->quantity);
+
+        // Registar atendimento com lote activo e depois remover (soft delete)
+        $attRes = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1001',
+            'qty' => 1,
+            'requester' => 'Utente Histórico',
+        ])->assertCreated();
+
+        $attendanceCode = $attRes->json('order.id');
+
+        $this->deleteJson('/api/v1/services/MED-1001')->assertOk();
+        $this->assertSoftDeleted('clinical_services', ['code' => 'MED-1001']);
+
+        // Listagem e CSV não mostram o lote apagado
+        $codes = collect($this->getJson('/api/v1/services')->assertOk()->json('services'))->pluck('id')->all();
+        $this->assertNotContains('MED-1001', $codes);
+
+        $csv = $this->get('/api/v1/reports/export-csv')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('MED-1001', $csv);
+
+        // Histórico de atendimento continua a ligar ao lote via withTrashed()
+        $attendance = Attendance::with('clinicalService')->where('code', $attendanceCode)->firstOrFail();
+        $this->assertNotNull($attendance->clinicalService);
+        $this->assertSame('MED-1001', $attendance->clinicalService->code);
     }
 
     public function test_dispensing_attendance_decrements_stock_and_validates_availability(): void

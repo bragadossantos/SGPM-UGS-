@@ -64,7 +64,7 @@ class Attendance extends Model
 
     public function clinicalService(): BelongsTo
     {
-        return $this->belongsTo(ClinicalService::class);
+        return $this->belongsTo(ClinicalService::class)->withTrashed();
     }
 
     public function patient(): BelongsTo

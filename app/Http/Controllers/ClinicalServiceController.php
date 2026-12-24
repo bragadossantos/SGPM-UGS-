@@ -133,6 +133,15 @@ class ClinicalServiceController extends Controller
     {
         $service = ClinicalService::with('specialty')->where('code', $code)->firstOrFail();
 
+        if ($service->isForDiscard()) {
+            return response()->json([
+                'message' => "Lote {$service->code} ({$service->name}) está em descarte ou expirado e não pode ter o stock ajustado.",
+                'errors' => [
+                    'delta' => ["Lote em descarte ou expirado não pode ter o stock ajustado."],
+                ],
+            ], 422);
+        }
+
         $data = $request->validate([
             'delta' => ['required', 'integer', 'between:-1000,1000'],
         ]);
