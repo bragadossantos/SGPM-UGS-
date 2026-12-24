@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Rules\ImagemBase64;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +12,10 @@ use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
+
     public function index(): JsonResponse
     {
         $users = User::orderBy('id')
@@ -59,6 +64,7 @@ class AdminUserController extends Controller
             'password' => Hash::make($data['password']),
             'avatar' => ($data['avatar'] ?? null) ?: null,
         ]);
+        $this->audit->log($request->user(), 'admin_user.created', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -112,6 +118,7 @@ class AdminUserController extends Controller
         }
 
         $user->save();
+        $this->audit->log($request->user(), 'admin_user.updated', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -130,6 +137,7 @@ class AdminUserController extends Controller
         }
 
         $user->delete();
+        $this->audit->log($request->user(), 'admin_user.deleted', 'User', $user->code);
 
         return response()->json(['ok' => true]);
     }
