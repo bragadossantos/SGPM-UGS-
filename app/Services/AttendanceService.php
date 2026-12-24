@@ -51,33 +51,69 @@ class AttendanceService
                 ]);
             }
 
-            // RF11 (FEFO): Se existir outro lote activo com o mesmo nome e validade mais próxima, usa o lote FEFO
-            if ($service->item_type === 'Medicamento') {
-                $fefoLot = ClinicalService::with('specialty')
-                    ->where('name', $service->name)
-                    ->where('status', 'Activo')
-                    ->whereDate('expiry_date', '>=', today())
-                    ->where('quantity', '>=', $quantity)
-                    ->orderBy('expiry_date', 'asc')
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($fefoLot) {
-                    $service = $fefoLot;
-                }
-            }
-
             if ($quantity < 1) {
                 throw ValidationException::withMessages([
                     'qty' => ['Indique uma quantidade válida.'],
                 ]);
             }
 
-            if ($quantity > $service->quantity) {
-                throw ValidationException::withMessages([
-                    'qty' => ["Stock insuficiente: restam apenas {$service->quantity} un. de {$service->name}."],
-                ]);
+            // RF11 (FEFO multi-lote): Para medicamentos, obtém todos os lotes activos ordenados por validade
+            $requestedCode = $service->code;
+            $allocations = [];
+            $lotSwitched = false;
+
+            if ($service->item_type === 'Medicamento') {
+                $lots = ClinicalService::with('specialty')
+                    ->where('name', $service->name)
+                    ->where('status', 'Activo')
+                    ->whereDate('expiry_date', '>=', today())
+                    ->where('quantity', '>', 0)
+                    ->orderBy('expiry_date', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->lockForUpdate()
+                    ->get();
+
+                $totalAvailable = (int) $lots->sum('quantity');
+                if ($quantity > $totalAvailable) {
+                    throw ValidationException::withMessages([
+                        'qty' => ["Stock insuficiente: restam apenas {$totalAvailable} un. de {$service->name}."],
+                    ]);
+                }
+
+                $remaining = $quantity;
+                foreach ($lots as $lot) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+                    $take = min($remaining, (int) $lot->quantity);
+                    $allocations[] = [
+                        'service' => $lot,
+                        'code' => $lot->code,
+                        'qty' => $take,
+                    ];
+                    $remaining -= $take;
+                }
+
+                $service = $allocations[0]['service'];
+                $lotSwitched = $service->code !== $requestedCode || count($allocations) > 1;
+            } else {
+                if ($quantity > $service->quantity) {
+                    throw ValidationException::withMessages([
+                        'qty' => ["Stock insuficiente: restam apenas {$service->quantity} un. de {$service->name}."],
+                    ]);
+                }
+
+                $allocations[] = [
+                    'service' => $service,
+                    'code' => $service->code,
+                    'qty' => $quantity,
+                ];
             }
+
+            $fefoLots = array_map(fn (array $a) => [
+                'code' => $a['code'],
+                'qty' => $a['qty'],
+            ], $allocations);
 
             /** @var Patient|null $patient */
             $patient = null;
@@ -136,9 +172,12 @@ class AttendanceService
                 $isRecurrent = $recurrenceCount >= self::RECURRENCE_THRESHOLD;
             }
 
-            $service->quantity -= $quantity;
-            $service->sales_count += $quantity;
-            $service->save();
+            foreach ($allocations as $allocation) {
+                $lot = $allocation['service'];
+                $lot->quantity -= $allocation['qty'];
+                $lot->sales_count += $allocation['qty'];
+                $lot->save();
+            }
 
             $nextNumber = $this->nextAttendanceNumber();
 
@@ -208,6 +247,8 @@ class AttendanceService
                 'glasgow' => $glasgowScore,
                 'destination' => $destination,
                 'is_recurrent' => $isRecurrent,
+                'fefo_lots' => $fefoLots,
+                'lot_switched' => $lotSwitched,
             ]);
 
             $attendance->setRelation('clinicalService', $service);
@@ -221,6 +262,8 @@ class AttendanceService
             return [
                 'attendance' => $attendance,
                 'service' => $service,
+                'fefoLots' => $fefoLots,
+                'lotSwitched' => $lotSwitched,
             ];
         });
     }

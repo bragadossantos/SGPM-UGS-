@@ -99,6 +99,8 @@ class AttendanceController extends Controller
             'ok' => true,
             'order' => $result['attendance']->toFrontendArray(),
             'product' => $result['service']->toFrontendArray(),
+            'fefoLots' => $result['fefoLots'],
+            'lotSwitched' => $result['lotSwitched'],
         ], 201);
     }
 }
