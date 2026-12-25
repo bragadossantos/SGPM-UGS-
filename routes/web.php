@@ -15,12 +15,12 @@ Route::get('/', [PageController::class, 'home'])->name('home');
 
 // Autenticação & Recuperação Institucional
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('auth.login');
 Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
 Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
-Route::post('/auth/forgot/find', [AuthController::class, 'findAccount'])->name('auth.forgot.find');
-Route::post('/auth/forgot/verify', [AuthController::class, 'verifyRecoveryCode'])->name('auth.forgot.verify');
-Route::post('/auth/forgot/reset', [AuthController::class, 'resetPassword'])->name('auth.forgot.reset');
+Route::post('/auth/forgot/find', [AuthController::class, 'findAccount'])->middleware('throttle:5,1')->name('auth.forgot.find');
+Route::post('/auth/forgot/verify', [AuthController::class, 'verifyRecoveryCode'])->middleware('throttle:5,1')->name('auth.forgot.verify');
+Route::post('/auth/forgot/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('auth.forgot.reset');
 
 // Páginas da Enfermaria / Primeiros Socorros (WEB e ADMIN)
 Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {
