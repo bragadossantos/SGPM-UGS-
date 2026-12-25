@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AuditService;
 use App\Services\BootstrapService;
 use App\Services\ReportService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ class ReportController extends Controller
     public function __construct(
         private readonly ReportService $reportService,
         private readonly BootstrapService $bootstrapService,
+        private readonly AuditService $audit,
     ) {
     }
 
@@ -31,8 +33,10 @@ class ReportController extends Controller
         return response()->json($this->reportService->statistics($period));
     }
 
-    public function exportCsv(): StreamedResponse
+    public function exportCsv(Request $request): StreamedResponse
     {
+        $this->audit->log($request->user(), 'EXPORTAR', 'Report', 'services_csv');
+
         return $this->reportService->exportServicesCsv();
     }
 }
