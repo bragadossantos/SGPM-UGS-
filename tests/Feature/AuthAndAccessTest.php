@@ -122,6 +122,30 @@ class AuthAndAccessTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_authentication_and_recovery_routes_are_throttled(): void
+    {
+        $routes = [
+            ['/auth/login', ['email' => 'clinica@ugs.edu.ao', 'password' => 'wrong-password'], 422],
+            ['/auth/forgot/find', ['email' => 'clinica@ugs.edu.ao'], 200],
+            ['/auth/forgot/verify', ['email' => 'clinica@ugs.edu.ao', 'code' => '123456'], 422],
+            ['/auth/forgot/reset', [
+                'email' => 'clinica@ugs.edu.ao',
+                'code' => '123456',
+                'password' => Str::random(16),
+            ], 422],
+        ];
+
+        foreach ($routes as $index => [$uri, $payload, $expectedStatus]) {
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.' . ($index + 10)]);
+
+            for ($attempt = 0; $attempt < 5; $attempt++) {
+                $this->postJson($uri, $payload)->assertStatus($expectedStatus);
+            }
+
+            $this->postJson($uri, $payload)->assertStatus(429);
+        }
+    }
+
     public function test_user_can_register_and_recover_password(): void
     {
         Mail::fake();
@@ -131,7 +155,6 @@ class AuthAndAccessTest extends TestCase
         $this->postJson('/auth/register', [
             'name' => 'Dr. Pedro Manuel',
             'email' => 'pedro@ugs.edu.ao',
-            'role' => 'WEB',
             'password' => $password,
         ])->assertCreated();
 
@@ -175,6 +198,25 @@ class AuthAndAccessTest extends TestCase
             'email' => 'pedro@ugs.edu.ao',
             'password' => $newPassword,
         ])->assertOk();
+    }
+
+    public function test_public_registration_never_creates_privileged_roles(): void
+    {
+        foreach (['ADMIN', 'PSICOLOGIA'] as $role) {
+            $email = Str::lower(Str::random(12)) . '@ugs.edu.ao';
+
+            $this->postJson('/auth/register', [
+                'name' => 'Conta de teste',
+                'email' => $email,
+                'role' => $role,
+                'password' => Str::random(16),
+            ])->assertCreated();
+
+            $this->assertDatabaseHas('users', [
+                'email' => $email,
+                'role' => 'WEB',
+            ]);
+        }
     }
 
     public function test_user_can_update_own_profile(): void

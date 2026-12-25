@@ -61,7 +61,6 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'password' => ['required', 'string', 'min:6'],
         ], [
             'name.min' => 'Indique o nome completo.',
@@ -74,13 +73,9 @@ class AuthController extends Controller
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
             'password' => Hash::make($data['password']),
-            'role' => $data['role'],
+            'role' => 'WEB',
             'turno' => 'Turno Registado',
-            'job_title' => match ($data['role']) {
-                'ADMIN' => 'Direção / Administração',
-                'PSICOLOGIA' => 'Serviço de Psicologia',
-                default => 'Enfermagem / Primeiros Socorros',
-            },
+            'job_title' => 'Enfermagem / Primeiros Socorros',
             'department' => 'Clínica Universitária • Universidade Gregório Semedo',
         ]);
 
