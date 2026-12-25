@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PasswordRecoveryCodeMail;
 use App\Models\PasswordRecoveryCode;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -9,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -109,8 +111,9 @@ class AuthController extends Controller
 
         if (! $user) {
             return response()->json([
-                'message' => 'Conta institucional não encontrada.',
-            ], 404);
+                'ok' => true,
+                'message' => 'Se o e-mail existir, enviaremos um código de recuperação.',
+            ]);
         }
 
         PasswordRecoveryCode::where('user_id', $user->id)
@@ -121,17 +124,15 @@ class AuthController extends Controller
 
         PasswordRecoveryCode::create([
             'user_id' => $user->id,
-            'code' => $code,
+            'code' => Hash::make($code),
             'expires_at' => now()->addMinutes(15),
         ]);
 
+        Mail::to($user->email)->send(new PasswordRecoveryCodeMail($code));
+
         return response()->json([
             'ok' => true,
-            'user' => [
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-            'code' => $code,
+            'message' => 'Se o e-mail existir, enviaremos um código de recuperação.',
         ]);
     }
 
@@ -148,12 +149,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Conta institucional não encontrada.'], 404);
         }
 
-        $record = PasswordRecoveryCode::where('user_id', $user->id)
-            ->where('code', trim($data['code']))
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
+        $record = $this->findValidRecoveryCode($user, $data['code']);
 
         if (! $record) {
             return response()->json(['message' => 'Código incorrecto ou expirado.'], 422);
@@ -178,12 +174,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Conta institucional não encontrada.'], 404);
         }
 
-        $record = PasswordRecoveryCode::where('user_id', $user->id)
-            ->where('code', trim($data['code']))
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
+        $record = $this->findValidRecoveryCode($user, $data['code']);
 
         if (! $record) {
             return response()->json(['message' => 'Código incorrecto ou expirado.'], 422);
@@ -192,8 +183,7 @@ class AuthController extends Controller
         $user->password = Hash::make($data['password']);
         $user->save();
 
-        $record->used_at = now();
-        $record->save();
+        $record->delete();
 
         Auth::login($user, true);
         $request->session()->regenerate();
@@ -212,5 +202,16 @@ class AuthController extends Controller
             'PSICOLOGIA' => route('psychology.index'),
             default => route('dashboard'),
         };
+    }
+
+    private function findValidRecoveryCode(User $user, string $code): ?PasswordRecoveryCode
+    {
+        $record = PasswordRecoveryCode::where('user_id', $user->id)
+            ->whereNull('used_at')
+            ->where('expires_at', '>', now())
+            ->latest()
+            ->first();
+
+        return $record && Hash::check(trim($code), $record->code) ? $record : null;
     }
 }
