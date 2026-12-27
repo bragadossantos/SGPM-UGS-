@@ -24,9 +24,10 @@
       { page: "categorias", href: "/especialidades", label: "Especialidades", icon: "categories" }
     ]},
     { section: "Gestão", items: [
-      { page: "dispensacoes", href: "/atendimentos", label: "Atendimentos", icon: "orders" },
-      { page: "relatorios", href: "/relatorios", label: "Relatórios", icon: "reports" }
-    ]},
+    { page: "dispensacoes", href: "/atendimentos", label: "Atendimentos", icon: "orders" },
+    { page: "utentes", href: "/utentes", label: "Utentes", icon: "profile" },
+    { page: "relatorios", href: "/relatorios", label: "Relatórios", icon: "reports" }
+  ]},
     { section: "Conta", items: [
       { page: "perfil", href: "/perfil", label: "Perfil Clínico", icon: "profile" }
     ]}
