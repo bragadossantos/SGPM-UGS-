@@ -6,6 +6,7 @@ use App\Models\Patient;
 use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PatientController extends Controller
 {
@@ -58,7 +59,7 @@ class PatientController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $patient = Patient::create([
+        $patient = DB::transaction(fn () => Patient::create([
             'code' => Patient::generateNextCode(),
             'name' => trim($data['name']),
             'academic_id' => $data['category'] === 'Caso Extra' ? null : ($data['academicId'] ?? null),
@@ -70,7 +71,7 @@ class PatientController extends Controller
             'guardian_name' => $data['guardianName'] ?? null,
             'guardian_phone' => $data['guardianPhone'] ?? null,
             'notes' => $data['notes'] ?? null,
-        ]);
+        ]));
 
         $this->audit->log($request->user(), 'patient.created', 'Patient', $patient->code, [
             'category' => $patient->category,

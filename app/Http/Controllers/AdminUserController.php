@@ -7,6 +7,7 @@ use App\Rules\ImagemBase64;
 use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -53,7 +54,7 @@ class AdminUserController extends Controller
             ],
         };
 
-        $user = User::create([
+        $user = DB::transaction(fn () => User::create([
             'code' => User::generateNextCode(),
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
@@ -63,7 +64,7 @@ class AdminUserController extends Controller
             'department' => $department,
             'password' => Hash::make($data['password']),
             'avatar' => ($data['avatar'] ?? null) ?: null,
-        ]);
+        ]));
         $this->audit->log($request->user(), 'admin_user.created', 'User', $user->code);
 
         return response()->json([

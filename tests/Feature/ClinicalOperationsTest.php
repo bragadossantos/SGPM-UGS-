@@ -128,6 +128,62 @@ class ClinicalOperationsTest extends TestCase
         $this->assertStringContainsString('MED-1001', $content);
     }
 
+    public function test_be_p1_sequential_code_generation_is_unique_and_keeps_format(): void
+    {
+        $admin = User::where('email', 'admin@ugs.edu.ao')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Utilizadores consecutivos (seeder cria USR-01..USR-03)
+        $u1 = $this->postJson('/api/v1/admin/users', [
+            'name' => 'Enfermeira Um',
+            'email' => 'enf1@ugs.edu.ao',
+            'role' => 'WEB',
+            'password' => 'segredo123',
+        ])->assertCreated()->json('user.id');
+
+        $u2 = $this->postJson('/api/v1/admin/users', [
+            'name' => 'Enfermeira Dois',
+            'email' => 'enf2@ugs.edu.ao',
+            'role' => 'WEB',
+            'password' => 'segredo123',
+        ])->assertCreated()->json('user.id');
+
+        $this->assertSame('USR-04', $u1);
+        $this->assertSame('USR-05', $u2);
+
+        // Utentes consecutivos (seeder cria PAC-001..PAC-005)
+        $p1 = $this->postJson('/api/v1/patients', [
+            'name' => 'Utente Um',
+            'category' => 'Discente',
+            'sex' => 'F',
+        ])->assertCreated()->json('patient.id');
+
+        $p2 = $this->postJson('/api/v1/patients', [
+            'name' => 'Utente Dois',
+            'category' => 'Discente',
+            'sex' => 'M',
+        ])->assertCreated()->json('patient.id');
+
+        $this->assertSame('PAC-006', $p1);
+        $this->assertSame('PAC-007', $p2);
+
+        // Atendimentos consecutivos (seeder cria #ATD-401..#ATD-407)
+        $a1 = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1001',
+            'qty' => 1,
+            'requester' => 'Utente Um',
+        ])->assertCreated()->json('order.id');
+
+        $a2 = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1001',
+            'qty' => 1,
+            'requester' => 'Utente Dois',
+        ])->assertCreated()->json('order.id');
+
+        $this->assertSame('#ATD-408', $a1);
+        $this->assertSame('#ATD-409', $a2);
+    }
+
     public function test_be_p4_attendances_csv_export_filters_by_period_and_enforces_access(): void
     {
         $this->actingAs($this->staff);

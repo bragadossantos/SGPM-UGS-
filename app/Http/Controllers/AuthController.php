@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
@@ -74,7 +75,7 @@ class AuthController extends Controller
             'password.min' => 'A palavra-passe deve ter pelo menos 6 caracteres.',
         ]);
 
-        $user = User::create([
+        $user = DB::transaction(fn () => User::create([
             'code' => User::generateNextCode(),
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
@@ -83,7 +84,7 @@ class AuthController extends Controller
             'turno' => 'Turno Registado',
             'job_title' => 'Enfermagem / Primeiros Socorros',
             'department' => 'Clínica Universitária • Universidade Gregório Semedo',
-        ]);
+        ]));
 
         Auth::login($user, true);
         $request->session()->regenerate();
