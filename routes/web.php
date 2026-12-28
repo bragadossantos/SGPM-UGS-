@@ -20,7 +20,7 @@ Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.r
 Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 Route::post('/auth/forgot/find', [AuthController::class, 'findAccount'])->middleware('throttle:5,1')->name('auth.forgot.find');
 Route::post('/auth/forgot/verify', [AuthController::class, 'verifyRecoveryCode'])->middleware('throttle:5,1')->name('auth.forgot.verify');
-Route::post('/auth/forgot/reset', [AuthController::class, 'resetPassword'])->name('auth.forgot.reset');
+Route::post('/auth/forgot/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('auth.forgot.reset');
 
 // Páginas da Enfermaria / Primeiros Socorros (WEB e ADMIN)
 Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {

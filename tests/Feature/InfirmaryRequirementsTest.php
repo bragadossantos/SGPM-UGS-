@@ -41,6 +41,14 @@ class InfirmaryRequirementsTest extends TestCase
 
         $patCode = $create->json('patient.id');
 
+        $this->postJson('/api/v1/patients', [
+            'name' => 'Utente Sem Alergias Conhecidas',
+            'category' => 'Discente',
+            'sex' => 'F',
+            'allergies' => 'Nenhuma conhecida',
+        ])->assertCreated()
+            ->assertJsonPath('patient.hasAllergies', false);
+
         // Regra 5.3: sem confirmação de alergias, deve bloquear administração de medicamento
         $this->postJson('/api/v1/attendances', [
             'productId' => 'MED-1001',

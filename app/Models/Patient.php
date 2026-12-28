@@ -51,7 +51,7 @@ class Patient extends Model
     {
         $val = mb_strtolower(trim((string) $this->allergies));
 
-        return $val !== '' && ! in_array($val, ['nenhuma', 'sem alergias', 'não', 'nao', 'n/a', '-'], true);
+        return $val !== '' && ! in_array($val, ['nenhuma', 'nenhuma conhecida', 'sem alergias', 'não', 'nao', 'n/a', '-'], true);
     }
 
     public function toFrontendArray(): array
