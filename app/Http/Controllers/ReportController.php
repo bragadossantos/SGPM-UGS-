@@ -39,4 +39,19 @@ class ReportController extends Controller
 
         return $this->reportService->exportServicesCsv();
     }
+
+    public function exportAttendancesCsv(Request $request): StreamedResponse
+    {
+        $data = $request->validate([
+            'period' => ['sometimes', 'string', 'in:daily,weekly,monthly'],
+        ]);
+
+        $period = $data['period'] ?? 'monthly';
+
+        $this->audit->log($request->user(), 'report.attendances_csv_exported', 'Attendance', $period, [
+            'period' => $period,
+        ]);
+
+        return $this->reportService->exportAttendancesCsv($period);
+    }
 }
