@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Rules\ImagemBase64;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
+
     public function show(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -49,6 +54,7 @@ class ProfileController extends Controller
         }
 
         $user->save();
+        $this->audit->log($user, 'profile.updated', 'User', $user->code);
 
         return response()->json([
             'ok' => true,

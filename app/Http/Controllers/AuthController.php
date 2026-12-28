@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\PasswordRecoveryCodeMail;
 use App\Models\PasswordRecoveryCode;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
+
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
@@ -48,6 +53,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         /** @var User $user */
         $user = Auth::user();
+        $this->audit->log($user, 'auth.login', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -81,6 +87,7 @@ class AuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $this->audit->log($user, 'auth.register', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -91,6 +98,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user instanceof User) {
+            $this->audit->log($user, 'auth.logout', 'User', $user->code);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -184,6 +196,7 @@ class AuthController extends Controller
         $user->save();
 
         $record->delete();
+        $this->audit->log($user, 'auth.password_reset', 'User', $user->code);
 
         Auth::login($user, true);
         $request->session()->regenerate();
