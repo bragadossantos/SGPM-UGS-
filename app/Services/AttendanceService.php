@@ -8,11 +8,13 @@ use App\Models\Communication;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceService
 {
     public const RECURRENCE_THRESHOLD = 3;
+    public const RECURRENCE_WINDOW_DAYS = 30;
 
     public function __construct(
         private readonly ClinicalTriageService $triage,
@@ -172,14 +174,21 @@ class AttendanceService
                 ]);
             }
 
-            // RF09: Detecção de reincidência pelo mesmo motivo
+            // RF09: Detecção de reincidência pelo mesmo motivo (sem acentos, maiúsculas ou espaços repetidos, dentro da janela temporal)
             $chiefComplaint = trim((string) ($extra['chief_complaint'] ?? $service->name));
             $recurrenceCount = 1;
             $isRecurrent = false;
             if ($patient && $chiefComplaint !== '') {
+                $normalizedComplaint = $this->normalizeComplaint($chiefComplaint);
+                $windowDays = (int) config('clinic.recurrence_days', self::RECURRENCE_WINDOW_DAYS);
+                $windowStart = now()->subDays($windowDays)->toDateString();
+
                 $previousSameComplaint = Attendance::where('patient_id', $patient->id)
-                    ->whereRaw('LOWER(chief_complaint) = ?', [mb_strtolower($chiefComplaint)])
+                    ->whereDate('attended_at', '>=', $windowStart)
+                    ->pluck('chief_complaint')
+                    ->filter(fn ($prev) => $this->normalizeComplaint((string) $prev) === $normalizedComplaint)
                     ->count();
+
                 $recurrenceCount = $previousSameComplaint + 1;
                 $isRecurrent = $recurrenceCount >= self::RECURRENCE_THRESHOLD;
             }
@@ -285,6 +294,14 @@ class AttendanceService
                 'lotSwitched' => $lotSwitched,
             ];
         });
+    }
+
+    private function normalizeComplaint(string $complaint): string
+    {
+        $normalized = mb_strtolower(Str::ascii($complaint));
+        $normalized = preg_replace('/\s+/', ' ', $normalized) ?? $normalized;
+
+        return trim($normalized);
     }
 
     private function nextAttendanceNumber(): int
