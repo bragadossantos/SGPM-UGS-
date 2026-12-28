@@ -62,8 +62,8 @@ class AttendanceController extends Controller
             'shows_resistance' => ['sometimes', 'boolean'],
             'missed_followup' => ['sometimes', 'boolean'],
             'guardian_contacted' => ['sometimes', 'boolean'],
-            'enforce_guardian_contact' => ['sometimes', 'boolean'],
-            'guardian_contact_notes' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'life_risk_exception' => ['sometimes', 'boolean'],
+            'guardian_contact_notes' => ['sometimes', 'nullable', 'string', 'max:500', 'required_if:life_risk_exception,true'],
         ]);
 
         $result = $this->attendanceService->dispense(
@@ -90,7 +90,7 @@ class AttendanceController extends Controller
                 'shows_resistance' => $data['shows_resistance'] ?? false,
                 'missed_followup' => $data['missed_followup'] ?? false,
                 'guardian_contacted' => $data['guardian_contacted'] ?? false,
-                'enforce_guardian_contact' => $data['enforce_guardian_contact'] ?? false,
+                'life_risk_exception' => $data['life_risk_exception'] ?? false,
                 'guardian_contact_notes' => $data['guardian_contact_notes'] ?? null,
             ]
         );
@@ -99,6 +99,8 @@ class AttendanceController extends Controller
             'ok' => true,
             'order' => $result['attendance']->toFrontendArray(),
             'product' => $result['service']->toFrontendArray(),
+            'fefoLots' => $result['fefoLots'],
+            'lotSwitched' => $result['lotSwitched'],
         ], 201);
     }
 }

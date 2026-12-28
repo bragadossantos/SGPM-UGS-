@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PasswordRecoveryCodeMail;
 use App\Models\PasswordRecoveryCode;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
+
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
@@ -47,6 +54,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         /** @var User $user */
         $user = Auth::user();
+        $this->audit->log($user, 'auth.login', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -60,7 +68,6 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'role' => ['required', 'in:WEB,ADMIN,PSICOLOGIA'],
             'password' => ['required', 'string', 'min:6'],
         ], [
             'name.min' => 'Indique o nome completo.',
@@ -73,18 +80,15 @@ class AuthController extends Controller
             'name' => trim($data['name']),
             'email' => strtolower(trim($data['email'])),
             'password' => Hash::make($data['password']),
-            'role' => $data['role'],
+            'role' => 'WEB',
             'turno' => 'Turno Registado',
-            'job_title' => match ($data['role']) {
-                'ADMIN' => 'Direção / Administração',
-                'PSICOLOGIA' => 'Serviço de Psicologia',
-                default => 'Enfermagem / Primeiros Socorros',
-            },
+            'job_title' => 'Enfermagem / Primeiros Socorros',
             'department' => 'Clínica Universitária • Universidade Gregório Semedo',
         ]));
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $this->audit->log($user, 'auth.register', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
@@ -95,6 +99,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user instanceof User) {
+            $this->audit->log($user, 'auth.logout', 'User', $user->code);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -115,8 +124,9 @@ class AuthController extends Controller
 
         if (! $user) {
             return response()->json([
-                'message' => 'Conta institucional não encontrada.',
-            ], 404);
+                'ok' => true,
+                'message' => 'Se o e-mail existir, enviaremos um código de recuperação.',
+            ]);
         }
 
         PasswordRecoveryCode::where('user_id', $user->id)
@@ -127,17 +137,15 @@ class AuthController extends Controller
 
         PasswordRecoveryCode::create([
             'user_id' => $user->id,
-            'code' => $code,
+            'code' => Hash::make($code),
             'expires_at' => now()->addMinutes(15),
         ]);
 
+        Mail::to($user->email)->send(new PasswordRecoveryCodeMail($code));
+
         return response()->json([
             'ok' => true,
-            'user' => [
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-            'code' => $code,
+            'message' => 'Se o e-mail existir, enviaremos um código de recuperação.',
         ]);
     }
 
@@ -154,12 +162,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Conta institucional não encontrada.'], 404);
         }
 
-        $record = PasswordRecoveryCode::where('user_id', $user->id)
-            ->where('code', trim($data['code']))
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
+        $record = $this->findValidRecoveryCode($user, $data['code']);
 
         if (! $record) {
             return response()->json(['message' => 'Código incorrecto ou expirado.'], 422);
@@ -184,12 +187,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Conta institucional não encontrada.'], 404);
         }
 
-        $record = PasswordRecoveryCode::where('user_id', $user->id)
-            ->where('code', trim($data['code']))
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
+        $record = $this->findValidRecoveryCode($user, $data['code']);
 
         if (! $record) {
             return response()->json(['message' => 'Código incorrecto ou expirado.'], 422);
@@ -198,8 +196,8 @@ class AuthController extends Controller
         $user->password = Hash::make($data['password']);
         $user->save();
 
-        $record->used_at = now();
-        $record->save();
+        $record->delete();
+        $this->audit->log($user, 'auth.password_reset', 'User', $user->code);
 
         Auth::login($user, true);
         $request->session()->regenerate();
@@ -218,5 +216,16 @@ class AuthController extends Controller
             'PSICOLOGIA' => route('psychology.index'),
             default => route('dashboard'),
         };
+    }
+
+    private function findValidRecoveryCode(User $user, string $code): ?PasswordRecoveryCode
+    {
+        $record = PasswordRecoveryCode::where('user_id', $user->id)
+            ->whereNull('used_at')
+            ->where('expires_at', '>', now())
+            ->latest()
+            ->first();
+
+        return $record && Hash::check(trim($code), $record->code) ? $record : null;
     }
 }

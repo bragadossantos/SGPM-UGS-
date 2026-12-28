@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\ClinicalService;
 use App\Models\User;
 use Database\Seeders\ClinicSeeder;
@@ -141,5 +143,66 @@ class ClinicalOperationsTest extends TestCase
 
         $this->assertSame('#ATD-408', $a1);
         $this->assertSame('#ATD-409', $a2);
+    }
+
+    public function test_be_p4_attendances_csv_export_filters_by_period_and_enforces_access(): void
+    {
+        $this->actingAs($this->staff);
+
+        $service = ClinicalService::where('code', 'MED-1001')->firstOrFail();
+
+        Attendance::create([
+            'code' => '#ATD-950',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Utente Antigo',
+            'chief_complaint' => '=SUM(A1:A2)',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Pouco Urgente',
+            'destination' => 'Sala de Aula',
+            'attended_at' => now()->subDays(45)->toDateString(),
+            'user_id' => $this->staff->id,
+        ]);
+
+        Attendance::create([
+            'code' => '#ATD-951',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Utente Hoje',
+            'chief_complaint' => '=CMD|calc',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Urgente',
+            'glasgow_score' => 15,
+            'destination' => 'Sala de Aula',
+            'attended_at' => now()->toDateString(),
+            'user_id' => $this->staff->id,
+        ]);
+
+        // (a) e (c) Período válido devolve text/csv com cabeçalho e só atendimentos do período
+        $res = $this->get('/api/v1/reports/attendances-csv?period=daily')->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('content-type'));
+        $csv = $res->streamedContent();
+        $this->assertStringContainsString('Código', $csv);
+        $this->assertStringContainsString('#ATD-951', $csv);
+        $this->assertStringNotContainsString('#ATD-950', $csv);
+        $this->assertStringContainsString("'=CMD|calc", $csv);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->staff->id,
+            'action' => 'report.attendances_csv_exported',
+            'entity_code' => 'daily',
+        ]);
+
+        // (b) Período inválido devolve 422
+        $this->getJson('/api/v1/reports/attendances-csv?period=yearly')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['period']);
+
+        // (d) Perfil sem permissão (PSICOLOGIA) não acede
+        $psych = User::where('email', 'psicologia@ugs.edu.ao')->firstOrFail();
+        $this->actingAs($psych);
+        $this->getJson('/api/v1/reports/attendances-csv?period=monthly')->assertStatus(403);
     }
 }
