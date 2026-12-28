@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\ClinicalService;
 use App\Models\Patient;
 use App\Models\Specialty;
@@ -96,6 +97,91 @@ class InfirmaryRequirementsTest extends TestCase
         ]);
     }
 
+    public function test_be_c4_hospital_transfer_requires_guardian_contact_or_justified_life_risk_exception(): void
+    {
+        $this->actingAs($this->nurse);
+
+        // (a) Hospital sem contacto (e sem excepção) devolve 422
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Suspeita de fractura',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contacted']);
+
+        // Glasgow <= 8 força Hospital e também exige contacto ao encarregado
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Perda de consciência',
+            'glasgow_score' => 8,
+            'destination' => 'Sala de Aula',
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contacted']);
+
+        // (b) Hospital com contacto passa
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Suspeita de fractura',
+            'destination' => 'Hospital',
+            'guardian_contacted' => true,
+        ])->assertCreated()->assertJsonPath('order.destino', 'Hospital');
+
+        // (c) Excepção por risco de vida com justificação passa e fica auditada
+        $justification = 'Risco de vida imediato; encarregado incontactável após 2 chamadas.';
+        $exceptionRes = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+            'guardian_contact_notes' => $justification,
+        ])->assertCreated()->assertJsonPath('order.destino', 'Hospital');
+
+        $attendanceCode = $exceptionRes->json('order.id');
+        $audit = AuditLog::where('action', 'attendance.life_risk_exception')
+            ->where('entity_code', $attendanceCode)
+            ->first();
+
+        $this->assertNotNull($audit);
+        $this->assertSame($this->nurse->id, $audit->user_id);
+        $this->assertSame($justification, $audit->details['justification'] ?? null);
+
+        // (d) Excepção por risco de vida sem justificação devolve 422
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contact_notes']);
+
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+            'guardian_contact_notes' => '   ',
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contact_notes']);
+    }
+
     public function test_rf11_expired_or_discarded_medication_cannot_be_dispensed_and_fefo_works(): void
     {
         $this->actingAs($this->nurse);
@@ -140,6 +226,88 @@ class InfirmaryRequirementsTest extends TestCase
         $this->postJson('/api/v1/services/MED-FEFO/discard', ['reason' => 'Validade curta'])
             ->assertOk()
             ->assertJsonPath('service.status', 'Descarte');
+    }
+
+    public function test_be_u3_fefo_splits_across_multiple_lots_and_reports_lot_switched(): void
+    {
+        $this->actingAs($this->nurse);
+
+        $cat = Specialty::firstOrFail();
+        $firstLot = ClinicalService::create([
+            'code' => 'MED-SPLIT-A',
+            'name' => 'Amoxicilina Teste 500mg',
+            'specialty_id' => $cat->id,
+            'item_type' => 'Medicamento',
+            'origin' => 'Compra',
+            'batch_number' => 'LT-A',
+            'responsible' => 'Enf.ª Carla Neto',
+            'quantity' => 3,
+            'unit_price' => 0,
+            'expiry_date' => now()->addDays(15)->toDateString(),
+            'status' => 'Activo',
+            'conservation_state' => 'Bom',
+        ]);
+
+        $secondLot = ClinicalService::create([
+            'code' => 'MED-SPLIT-B',
+            'name' => 'Amoxicilina Teste 500mg',
+            'specialty_id' => $cat->id,
+            'item_type' => 'Medicamento',
+            'origin' => 'Compra',
+            'batch_number' => 'LT-B',
+            'responsible' => 'Enf.ª Carla Neto',
+            'quantity' => 5,
+            'unit_price' => 0,
+            'expiry_date' => now()->addDays(60)->toDateString(),
+            'status' => 'Activo',
+            'conservation_state' => 'Bom',
+        ]);
+
+        // (b) Pedido maior que o stock total (8) devolve 422 e não altera nenhum lote
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-SPLIT-B',
+            'qty' => 9,
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Infecção bacteriana',
+        ])->assertStatus(422)->assertJsonValidationErrors(['qty']);
+
+        $this->assertSame(3, $firstLot->fresh()->quantity);
+        $this->assertSame(5, $secondLot->fresh()->quantity);
+
+        // (a) Pedido de 5 un. no lote B divide: 3 do lote A (expira primeiro) + 2 do lote B
+        // (c) lotSwitched deve ser true porque houve troca/divisão de lote
+        $res = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-SPLIT-B',
+            'qty' => 5,
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Infecção bacteriana',
+        ])->assertCreated();
+
+        $res->assertJsonPath('product.id', 'MED-SPLIT-A')
+            ->assertJsonPath('product.qty', 0)
+            ->assertJsonPath('lotSwitched', true)
+            ->assertJsonPath('fefoLots', [
+                ['code' => 'MED-SPLIT-A', 'qty' => 3],
+                ['code' => 'MED-SPLIT-B', 'qty' => 2],
+            ]);
+
+        $this->assertSame(0, $firstLot->fresh()->quantity);
+        $this->assertSame(3, $firstLot->fresh()->sales_count);
+        $this->assertSame(3, $secondLot->fresh()->quantity);
+        $this->assertSame(2, $secondLot->fresh()->sales_count);
+
+        // Pedido subsequente no único lote restante (B) tem lotSwitched = false
+        $singleRes = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-SPLIT-B',
+            'qty' => 1,
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Continuação',
+        ])->assertCreated();
+
+        $singleRes->assertJsonPath('lotSwitched', false)
+            ->assertJsonPath('fefoLots', [
+                ['code' => 'MED-SPLIT-B', 'qty' => 1],
+            ]);
     }
 
     public function test_rf09_rf14_recurrence_triggers_automatic_support_notification(): void
