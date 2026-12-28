@@ -112,4 +112,54 @@ class ReportService
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
+
+    /**
+     * RF13 / BE-P4: Exportação CSV de atendimentos por período (sem nome completo do utente).
+     */
+    public function exportAttendancesCsv(string $period = 'monthly'): StreamedResponse
+    {
+        $from = match ($period) {
+            'daily' => Carbon::today(),
+            'weekly' => Carbon::today()->subDays(6),
+            default => Carbon::today()->subDays(29),
+        };
+
+        $attendances = Attendance::with(['patient', 'clinicalService'])
+            ->whereDate('attended_at', '>=', $from->toDateString())
+            ->orderByDesc('attended_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->streamDownload(function () use ($attendances) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'Código',
+                'Data',
+                'Utente (Código)',
+                'Motivo',
+                'Triagem Manchester',
+                'Glasgow',
+                'Destino',
+                'Medicamento',
+            ]);
+
+            foreach ($attendances as $att) {
+                fputcsv($out, [
+                    CsvSanitizer::sanitize($att->code),
+                    CsvSanitizer::sanitize($att->attended_at?->format('Y-m-d') ?? ''),
+                    CsvSanitizer::sanitize($att->patient?->code ?? 'Caso Extra'),
+                    CsvSanitizer::sanitize($att->chief_complaint ?? ''),
+                    CsvSanitizer::sanitize($att->manchester_level ?? ''),
+                    $att->glasgow_score !== null ? (string) $att->glasgow_score : '',
+                    CsvSanitizer::sanitize($att->destination ?? ''),
+                    CsvSanitizer::sanitize($att->service_name ?? ''),
+                ]);
+            }
+
+            fclose($out);
+        }, "ugs-atendimentos-{$period}.csv", [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

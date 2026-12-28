@@ -66,6 +66,7 @@ Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {
         // RF13: Relatórios diários, semanais e mensais + CSV gratuito
         Route::get('/reports/statistics', [ReportController::class, 'statistics']);
         Route::get('/reports/export-csv', [ReportController::class, 'exportCsv']);
+        Route::get('/reports/attendances-csv', [ReportController::class, 'exportAttendancesCsv']);
 
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::put('/profile', [ProfileController::class, 'update']);
