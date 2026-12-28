@@ -25,16 +25,32 @@
         <h2 class="card-title">Catálogo Clínico &amp; Materiais</h2>
         <div class="toolbar-controls">
           <input id="tableSearchInput" class="toolbar-input" type="search" placeholder="Filtrar na lista..." />
+
           <select id="categoryFilter" class="toolbar-select" aria-label="Filtrar por categoria">
             <option value="all">Todas Especialidades</option>
           </select>
+
+          <select id="typeFilter" class="toolbar-select" aria-label="Filtrar por tipo">
+            <option value="all">Todos Tipos</option>
+            <option value="Medicamento">Medicamento</option>
+            <option value="Material">Material</option>
+            <option value="Procedimento">Procedimento</option>
+          </select>
+
+          <select id="statusFilter" class="toolbar-select" aria-label="Filtrar por estado">
+            <option value="all">Todos Estados</option>
+            <option value="Activo">Activo</option>
+            <option value="Descarte">Descarte / Expirado</option>
+            <option value="Avariado">Avariado</option>
+          </select>
+
           <select id="sortBySelect" class="toolbar-select" aria-label="Ordenar por">
             <option value="name">Ordenar: Serviço/Item (A-Z)</option>
             <option value="qtyDesc">Ordenar: Maior Disponib.</option>
             <option value="qtyAsc">Ordenar: Menor Disponib.</option>
-            <option value="priceDesc">Ordenar: Maior Preço</option>
             <option value="expiryAsc">Ordenar: Validade / Vigência</option>
           </select>
+
           <button type="button" class="btn-secondary" id="exportCsvBtn">Exportar CSV</button>
         </div>
       </div>
@@ -61,9 +77,9 @@
         <div style="display:flex;align-items:center;gap:10px;">
           <span id="entriesSummary">Mostrando 0 registros</span>
           <select id="pageSizeSelect" class="toolbar-select" aria-label="Itens por página">
-            <option value="4" selected>Mostrar 4</option>
+            <option value="4">Mostrar 4</option>
             <option value="6">Mostrar 6</option>
-            <option value="10">Mostrar 10</option>
+            <option value="10" selected>Mostrar 10</option>
           </select>
         </div>
       </div>
@@ -149,6 +165,25 @@
           <button type="submit" class="btn-primary">Guardar Registo</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="discardModal" role="dialog" aria-modal="true" aria-labelledby="discardModalTitle">
+    <div class="modal-card" style="max-width:420px;">
+      <h2 class="card-title" id="discardModalTitle" style="font-size:17px;">Confirmar Descarte</h2>
+      <p class="page-sub" id="discardModalMsg" style="font-size:13px;">
+        Tem a certeza de que deseja separar este registo para descarte?
+      </p>
+
+      <div class="field-group" style="margin-top:12px;">
+        <label class="field-label" for="discardReason">Motivo do descarte (opcional)</label>
+        <textarea id="discardReason" class="field-input" rows="3" placeholder="Indique o motivo, se aplicável."></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+        <button type="button" class="btn-secondary" id="cancelDiscardBtn">Cancelar</button>
+        <button type="button" class="btn-primary" id="confirmDiscardBtn" style="background:#dc2626;">Confirmar Descarte</button>
+      </div>
     </div>
   </div>
 

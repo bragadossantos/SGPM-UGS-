@@ -3,12 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ImagemBase64;
+use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    public function __construct(private readonly AuditService $audit)
+    {
+    }
+
     public function show(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -31,7 +37,7 @@ class ProfileController extends Controller
             'role' => ['nullable', 'string', 'max:120'],
             'license' => ['nullable', 'string', 'max:80'],
             'dept' => ['nullable', 'string', 'max:180'],
-            'avatar' => ['nullable', 'string'],
+            'avatar' => ['nullable', new ImagemBase64],
         ]);
 
         $user->fill([
@@ -48,6 +54,7 @@ class ProfileController extends Controller
         }
 
         $user->save();
+        $this->audit->log($user, 'profile.updated', 'User', $user->code);
 
         return response()->json([
             'ok' => true,
