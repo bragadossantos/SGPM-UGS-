@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\ClinicalService;
 use App\Models\Specialty;
 use App\Models\User;
@@ -92,6 +93,91 @@ class InfirmaryRequirementsTest extends TestCase
         $this->assertDatabaseHas('communications', [
             'type' => 'transferencia_encarregado',
         ]);
+    }
+
+    public function test_be_c4_hospital_transfer_requires_guardian_contact_or_justified_life_risk_exception(): void
+    {
+        $this->actingAs($this->nurse);
+
+        // (a) Hospital sem contacto (e sem excepção) devolve 422
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Suspeita de fractura',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contacted']);
+
+        // Glasgow <= 8 força Hospital e também exige contacto ao encarregado
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Perda de consciência',
+            'glasgow_score' => 8,
+            'destination' => 'Sala de Aula',
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contacted']);
+
+        // (b) Hospital com contacto passa
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Suspeita de fractura',
+            'destination' => 'Hospital',
+            'guardian_contacted' => true,
+        ])->assertCreated()->assertJsonPath('order.destino', 'Hospital');
+
+        // (c) Excepção por risco de vida com justificação passa e fica auditada
+        $justification = 'Risco de vida imediato; encarregado incontactável após 2 chamadas.';
+        $exceptionRes = $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+            'guardian_contact_notes' => $justification,
+        ])->assertCreated()->assertJsonPath('order.destino', 'Hospital');
+
+        $attendanceCode = $exceptionRes->json('order.id');
+        $audit = AuditLog::where('action', 'attendance.life_risk_exception')
+            ->where('entity_code', $attendanceCode)
+            ->first();
+
+        $this->assertNotNull($audit);
+        $this->assertSame($this->nurse->id, $audit->user_id);
+        $this->assertSame($justification, $audit->details['justification'] ?? null);
+
+        // (d) Excepção por risco de vida sem justificação devolve 422
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contact_notes']);
+
+        $this->postJson('/api/v1/attendances', [
+            'productId' => 'MED-1002',
+            'qty' => 1,
+            'patientCode' => 'PAC-002',
+            'requester' => 'Mateus Manuel',
+            'chiefComplaint' => 'Insuficiência respiratória aguda',
+            'destination' => 'Hospital',
+            'guardian_contacted' => false,
+            'life_risk_exception' => true,
+            'guardian_contact_notes' => '   ',
+        ])->assertStatus(422)->assertJsonValidationErrors(['guardian_contact_notes']);
     }
 
     public function test_rf11_expired_or_discarded_medication_cannot_be_dispensed_and_fefo_works(): void

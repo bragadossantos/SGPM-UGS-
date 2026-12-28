@@ -117,8 +117,20 @@ class AttendanceService
             }
 
             // Sec. 3.7: Antes de transferência hospitalar é obrigatório contactar encarregados/familiares
+            // (única excepção documentada: risco de vida com justificação obrigatória)
             $guardianContacted = (bool) ($extra['guardian_contacted'] ?? false);
-            if ($destination === 'Hospital' && ! $guardianContacted && ! empty($extra['enforce_guardian_contact'])) {
+            $lifeRiskException = (bool) ($extra['life_risk_exception'] ?? false);
+            $guardianContactNotes = trim((string) ($extra['guardian_contact_notes'] ?? ''));
+
+            if ($lifeRiskException && $guardianContactNotes === '') {
+                throw ValidationException::withMessages([
+                    'guardian_contact_notes' => ['A excepção por risco de vida exige uma justificação obrigatória.'],
+                ]);
+            }
+
+            $usedLifeRiskException = $destination === 'Hospital' && ! $guardianContacted && $lifeRiskException;
+
+            if ($destination === 'Hospital' && ! $guardianContacted && ! $usedLifeRiskException) {
                 throw ValidationException::withMessages([
                     'guardian_contacted' => ['Antes de qualquer transferência hospitalar é obrigatório contactar os encarregados de educação ou familiares.'],
                 ]);
@@ -188,7 +200,7 @@ class AttendanceService
             }
 
             // RF14 / Sec. 3.7: Registo de comunicação aos encarregados em transferência hospitalar
-            if ($destination === 'Hospital' && ($guardianContacted || ! empty($extra['guardian_contact_notes']))) {
+            if ($destination === 'Hospital' && ($guardianContacted || $guardianContactNotes !== '')) {
                 $recipient = $patient?->guardian_name ?: 'Encarregado de Educação / Familiar';
                 Communication::create([
                     'patient_id' => $patient?->id,
@@ -196,7 +208,7 @@ class AttendanceService
                     'user_id' => $actor?->id,
                     'type' => 'transferencia_encarregado',
                     'recipient' => $recipient . ($patient?->guardian_phone ? " ({$patient->guardian_phone})" : ''),
-                    'message' => $extra['guardian_contact_notes'] ?? "Encarregado contactado para transferência hospitalar do utente {$attendance->requester} (Triagem: {$manchester}).",
+                    'message' => $guardianContactNotes !== '' ? $guardianContactNotes : "Encarregado contactado para transferência hospitalar do utente {$attendance->requester} (Triagem: {$manchester}).",
                     'notified_at' => now(),
                 ]);
             }
@@ -209,6 +221,13 @@ class AttendanceService
                 'destination' => $destination,
                 'is_recurrent' => $isRecurrent,
             ]);
+
+            if ($usedLifeRiskException) {
+                $this->audit->log($actor, 'attendance.life_risk_exception', 'Attendance', $attendance->code, [
+                    'destination' => $destination,
+                    'justification' => $guardianContactNotes,
+                ]);
+            }
 
             $attendance->setRelation('clinicalService', $service);
             if ($patient) {
