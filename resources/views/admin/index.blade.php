@@ -37,6 +37,7 @@
         <button type="button" class="admin-nav-btn" data-tab="produtos">Serviços &amp; Insumos</button>
         <button type="button" class="admin-nav-btn" data-tab="perfis">Perfis &amp; Confidencialidade</button>
         <button type="button" class="admin-nav-btn" data-tab="relatorios">Relatórios Mensais</button>
+        <button type="button" class="admin-nav-btn" data-tab="auditoria">Auditoria</button>
       </nav>
 
       <div class="admin-footer">
@@ -170,6 +171,30 @@
           <div id="adminReportSummary" class="report-list"></div>
         </div>
       </section>
+
+      <section id="tab-auditoria" class="admin-tab">
+        <div class="panel-card">
+          <h2>Registos de Auditoria</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Utilizador</th>
+                  <th>Acção</th>
+                  <th>Entidade</th>
+                  <th>Código</th>
+                </tr>
+              </thead>
+              <tbody id="adminAuditTableBody">
+                <tr>
+                  <td colspan="5">A carregar registos de auditoria...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -204,7 +229,7 @@
           <option value="Integral">Integral</option>
         </select>
         <label>Palavra-passe</label>
-        <input type="text" id="colabPass" value="ugs2026" required />
+        <input type="password" id="colabPass" autocomplete="new-password" required />
         <div class="modal-actions">
           <button type="button" class="btn-outline-dark" id="btnCloseColab">Cancelar</button>
           <button type="submit" class="btn-primary">Guardar</button>

@@ -16,6 +16,16 @@
     return UGS.initials(name || "AD");
   }
 
+  function getRoleLabel(role) {
+    const labels = {
+      ADMIN: "Direção / Admin",
+      PSICOLOGIA: "Psicologia",
+      WEB: "Enfermagem"
+    };
+
+    return labels[role] || role || "—";
+  }
+
   function syncAdminAvatarUI() {
     const prof = UGS.profile.get();
     const avatar = prof.avatar || session.avatar || "";
@@ -148,6 +158,40 @@
     return `<span style="display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700;${style}">${esc(status)}</span>`;
   }
 
+  /*
+   * Apresenta os registos de auditoria recebidos do backend.
+   */
+  function renderAuditLogs() {
+    const tbody = document.getElementById("adminAuditTableBody");
+
+    if (!tbody) return;
+
+    const auditLogs = Array.isArray(UGS.state.auditLogs)
+      ? UGS.state.auditLogs
+      : [];
+
+    if (!auditLogs.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align:center;color:#64748b;">
+            Ainda não existem registos de auditoria.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = auditLogs.map((log) => `
+      <tr>
+        <td>${esc(log.at || "—")}</td>
+        <td>${esc(log.user || "Sistema")}</td>
+        <td>${esc(log.action || "—")}</td>
+        <td>${esc(log.entity || "—")}</td>
+        <td>${esc(log.code || "—")}</td>
+      </tr>
+    `).join("");
+  }
+
   document.getElementById("adminWelcome").textContent =
     `Sessão activa: ${session.name} (${session.email})`;
 
@@ -190,7 +234,7 @@
           </div>
         </td>
         <td>${esc(u.email)}</td>
-        <td>${u.role === "ADMIN" ? "Direção Clínica" : "Corpo Clínico"}</td>
+        <td>${esc(getRoleLabel(u.role))}</td>
         <td>${esc(u.turno || "Turno Regular")}</td>
         <td>
           <button type="button" class="btn-outline-dark" onclick="editColab('${esc(u.id)}')">Editar</button>
@@ -251,6 +295,8 @@
       <p><strong>Retornos imediatos à sala de aula:</strong> ${stats.classroomReturns || 0}</p>
       <p><strong>Total de serviços e insumos no catálogo:</strong> ${products.length}</p>
     `;
+
+    renderAuditLogs();
   }
 
   function activateTab(name) {
@@ -259,6 +305,10 @@
     );
 
     if (!btn) return;
+
+    const tab = document.getElementById("tab-" + name);
+
+    if (!tab) return;
 
     document.querySelectorAll(".admin-nav-btn").forEach((b) => {
       b.classList.remove("is-active");
@@ -270,7 +320,7 @@
       t.classList.remove("is-active");
     });
 
-    document.getElementById("tab-" + name).classList.add("is-active");
+    tab.classList.add("is-active");
 
     try {
       history.replaceState(null, "", "#" + name);
@@ -334,7 +384,11 @@
   document.getElementById("btnOpenColabModal").addEventListener("click", () => {
     document.getElementById("formColab").reset();
     document.getElementById("colabId").value = "";
-    document.getElementById("colabPass").required = true;
+
+    const passwordInput = document.getElementById("colabPass");
+    passwordInput.value = "";
+    passwordInput.required = true;
+    passwordInput.placeholder = "";
 
     pendingColabAvatar = "";
     setColabAvatarPreview("", "IMG");
@@ -396,6 +450,15 @@
   };
 
   window.removeColab = function (id) {
+    const user = UGS.users.all().find((u) => u.id === id);
+    if (!user) return;
+
+    const confirmed = window.confirm(
+      `Tem a certeza de que pretende remover o colaborador "${user.name}"?`
+    );
+
+    if (!confirmed) return;
+
     UGS.users.remove(id)
       .then(() => {
         renderAdmin();
@@ -564,6 +627,15 @@
   };
 
   window.removeAdminProd = function (id) {
+    const product = UGS.products.all().find((p) => p.id === id);
+    if (!product) return;
+
+    const confirmed = window.confirm(
+      `Tem a certeza de que pretende remover o serviço ou insumo "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
     UGS.products.remove(id)
       .then(() => {
         renderAdmin();

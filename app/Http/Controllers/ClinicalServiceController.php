@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ClinicalService;
 use App\Models\Specialty;
+use App\Rules\ImagemBase64;
 use App\Services\AuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class ClinicalServiceController extends Controller
             'expiry' => ['required', 'date'],
             'conservationState' => ['sometimes', 'nullable', 'in:Bom,Razoável,Avariado'],
             'observations' => ['nullable', 'string', 'max:1000'],
-            'image' => ['nullable', 'string'],
+            'image' => ['nullable', new ImagemBase64],
         ], [
             'code.unique' => 'Já existe um registo com este código.',
         ]);
@@ -95,7 +96,7 @@ class ClinicalServiceController extends Controller
             'status' => ['sometimes', 'in:Activo,Descarte'],
             'conservationState' => ['sometimes', 'nullable', 'in:Bom,Razoável,Avariado'],
             'observations' => ['nullable', 'string', 'max:1000'],
-            'image' => ['sometimes', 'nullable', 'string'],
+            'image' => ['sometimes', 'nullable', new ImagemBase64],
         ]);
 
         $specialty = Specialty::firstOrCreate(['name' => trim($data['category'])]);
@@ -132,6 +133,15 @@ class ClinicalServiceController extends Controller
     public function adjustQuantity(Request $request, string $code): JsonResponse
     {
         $service = ClinicalService::with('specialty')->where('code', $code)->firstOrFail();
+
+        if ($service->isForDiscard()) {
+            return response()->json([
+                'message' => "Lote {$service->code} ({$service->name}) está em descarte ou expirado e não pode ter o stock ajustado.",
+                'errors' => [
+                    'delta' => ["Lote em descarte ou expirado não pode ter o stock ajustado."],
+                ],
+            ], 422);
+        }
 
         $data = $request->validate([
             'delta' => ['required', 'integer', 'between:-1000,1000'],

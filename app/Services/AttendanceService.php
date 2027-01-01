@@ -8,11 +8,13 @@ use App\Models\Communication;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceService
 {
     public const RECURRENCE_THRESHOLD = 3;
+    public const RECURRENCE_WINDOW_DAYS = 30;
 
     public function __construct(
         private readonly ClinicalTriageService $triage,
@@ -51,33 +53,69 @@ class AttendanceService
                 ]);
             }
 
-            // RF11 (FEFO): Se existir outro lote activo com o mesmo nome e validade mais próxima, usa o lote FEFO
-            if ($service->item_type === 'Medicamento') {
-                $fefoLot = ClinicalService::with('specialty')
-                    ->where('name', $service->name)
-                    ->where('status', 'Activo')
-                    ->whereDate('expiry_date', '>=', today())
-                    ->where('quantity', '>=', $quantity)
-                    ->orderBy('expiry_date', 'asc')
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($fefoLot) {
-                    $service = $fefoLot;
-                }
-            }
-
             if ($quantity < 1) {
                 throw ValidationException::withMessages([
                     'qty' => ['Indique uma quantidade válida.'],
                 ]);
             }
 
-            if ($quantity > $service->quantity) {
-                throw ValidationException::withMessages([
-                    'qty' => ["Stock insuficiente: restam apenas {$service->quantity} un. de {$service->name}."],
-                ]);
+            // RF11 (FEFO multi-lote): Para medicamentos, obtém todos os lotes activos ordenados por validade
+            $requestedCode = $service->code;
+            $allocations = [];
+            $lotSwitched = false;
+
+            if ($service->item_type === 'Medicamento') {
+                $lots = ClinicalService::with('specialty')
+                    ->where('name', $service->name)
+                    ->where('status', 'Activo')
+                    ->whereDate('expiry_date', '>=', today())
+                    ->where('quantity', '>', 0)
+                    ->orderBy('expiry_date', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->lockForUpdate()
+                    ->get();
+
+                $totalAvailable = (int) $lots->sum('quantity');
+                if ($quantity > $totalAvailable) {
+                    throw ValidationException::withMessages([
+                        'qty' => ["Stock insuficiente: restam apenas {$totalAvailable} un. de {$service->name}."],
+                    ]);
+                }
+
+                $remaining = $quantity;
+                foreach ($lots as $lot) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+                    $take = min($remaining, (int) $lot->quantity);
+                    $allocations[] = [
+                        'service' => $lot,
+                        'code' => $lot->code,
+                        'qty' => $take,
+                    ];
+                    $remaining -= $take;
+                }
+
+                $service = $allocations[0]['service'];
+                $lotSwitched = $service->code !== $requestedCode || count($allocations) > 1;
+            } else {
+                if ($quantity > $service->quantity) {
+                    throw ValidationException::withMessages([
+                        'qty' => ["Stock insuficiente: restam apenas {$service->quantity} un. de {$service->name}."],
+                    ]);
+                }
+
+                $allocations[] = [
+                    'service' => $service,
+                    'code' => $service->code,
+                    'qty' => $quantity,
+                ];
             }
+
+            $fefoLots = array_map(fn (array $a) => [
+                'code' => $a['code'],
+                'qty' => $a['qty'],
+            ], $allocations);
 
             /** @var Patient|null $patient */
             $patient = null;
@@ -117,28 +155,50 @@ class AttendanceService
             }
 
             // Sec. 3.7: Antes de transferência hospitalar é obrigatório contactar encarregados/familiares
+            // (única excepção documentada: risco de vida com justificação obrigatória)
             $guardianContacted = (bool) ($extra['guardian_contacted'] ?? false);
-            if ($destination === 'Hospital' && ! $guardianContacted && ! empty($extra['enforce_guardian_contact'])) {
+            $lifeRiskException = (bool) ($extra['life_risk_exception'] ?? false);
+            $guardianContactNotes = trim((string) ($extra['guardian_contact_notes'] ?? ''));
+
+            if ($lifeRiskException && $guardianContactNotes === '') {
+                throw ValidationException::withMessages([
+                    'guardian_contact_notes' => ['A excepção por risco de vida exige uma justificação obrigatória.'],
+                ]);
+            }
+
+            $usedLifeRiskException = $destination === 'Hospital' && ! $guardianContacted && $lifeRiskException;
+
+            if ($destination === 'Hospital' && ! $guardianContacted && ! $usedLifeRiskException) {
                 throw ValidationException::withMessages([
                     'guardian_contacted' => ['Antes de qualquer transferência hospitalar é obrigatório contactar os encarregados de educação ou familiares.'],
                 ]);
             }
 
-            // RF09: Detecção de reincidência pelo mesmo motivo
+            // RF09: Detecção de reincidência pelo mesmo motivo (sem acentos, maiúsculas ou espaços repetidos, dentro da janela temporal)
             $chiefComplaint = trim((string) ($extra['chief_complaint'] ?? $service->name));
             $recurrenceCount = 1;
             $isRecurrent = false;
             if ($patient && $chiefComplaint !== '') {
+                $normalizedComplaint = $this->normalizeComplaint($chiefComplaint);
+                $windowDays = (int) config('clinic.recurrence_days', self::RECURRENCE_WINDOW_DAYS);
+                $windowStart = now()->subDays($windowDays)->toDateString();
+
                 $previousSameComplaint = Attendance::where('patient_id', $patient->id)
-                    ->whereRaw('LOWER(chief_complaint) = ?', [mb_strtolower($chiefComplaint)])
+                    ->whereDate('attended_at', '>=', $windowStart)
+                    ->pluck('chief_complaint')
+                    ->filter(fn ($prev) => $this->normalizeComplaint((string) $prev) === $normalizedComplaint)
                     ->count();
+
                 $recurrenceCount = $previousSameComplaint + 1;
                 $isRecurrent = $recurrenceCount >= self::RECURRENCE_THRESHOLD;
             }
 
-            $service->quantity -= $quantity;
-            $service->sales_count += $quantity;
-            $service->save();
+            foreach ($allocations as $allocation) {
+                $lot = $allocation['service'];
+                $lot->quantity -= $allocation['qty'];
+                $lot->sales_count += $allocation['qty'];
+                $lot->save();
+            }
 
             $nextNumber = $this->nextAttendanceNumber();
 
@@ -188,7 +248,7 @@ class AttendanceService
             }
 
             // RF14 / Sec. 3.7: Registo de comunicação aos encarregados em transferência hospitalar
-            if ($destination === 'Hospital' && ($guardianContacted || ! empty($extra['guardian_contact_notes']))) {
+            if ($destination === 'Hospital' && ($guardianContacted || $guardianContactNotes !== '')) {
                 $recipient = $patient?->guardian_name ?: 'Encarregado de Educação / Familiar';
                 Communication::create([
                     'patient_id' => $patient?->id,
@@ -196,7 +256,7 @@ class AttendanceService
                     'user_id' => $actor?->id,
                     'type' => 'transferencia_encarregado',
                     'recipient' => $recipient . ($patient?->guardian_phone ? " ({$patient->guardian_phone})" : ''),
-                    'message' => $extra['guardian_contact_notes'] ?? "Encarregado contactado para transferência hospitalar do utente {$attendance->requester} (Triagem: {$manchester}).",
+                    'message' => $guardianContactNotes !== '' ? $guardianContactNotes : "Encarregado contactado para transferência hospitalar do utente {$attendance->requester} (Triagem: {$manchester}).",
                     'notified_at' => now(),
                 ]);
             }
@@ -208,7 +268,16 @@ class AttendanceService
                 'glasgow' => $glasgowScore,
                 'destination' => $destination,
                 'is_recurrent' => $isRecurrent,
+                'fefo_lots' => $fefoLots,
+                'lot_switched' => $lotSwitched,
             ]);
+
+            if ($usedLifeRiskException) {
+                $this->audit->log($actor, 'attendance.life_risk_exception', 'Attendance', $attendance->code, [
+                    'destination' => $destination,
+                    'justification' => $guardianContactNotes,
+                ]);
+            }
 
             $attendance->setRelation('clinicalService', $service);
             if ($patient) {
@@ -221,20 +290,29 @@ class AttendanceService
             return [
                 'attendance' => $attendance,
                 'service' => $service,
+                'fefoLots' => $fefoLots,
+                'lotSwitched' => $lotSwitched,
             ];
         });
     }
 
+    private function normalizeComplaint(string $complaint): string
+    {
+        $normalized = mb_strtolower(Str::ascii($complaint));
+        $normalized = preg_replace('/\s+/', ' ', $normalized) ?? $normalized;
+
+        return trim($normalized);
+    }
+
     private function nextAttendanceNumber(): int
     {
-        $max = 400;
-        foreach (Attendance::pluck('code') as $code) {
-            $num = (int) preg_replace('/\D+/', '', (string) $code);
-            if ($num > $max) {
-                $max = $num;
-            }
-        }
+        $latest = Attendance::query()
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first(['id', 'code']);
 
-        return $max + 1;
+        $lastNumber = $latest ? (int) preg_replace('/\D+/', '', (string) $latest->code) : 400;
+
+        return max($lastNumber, 400) + 1;
     }
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -40,15 +41,17 @@ class User extends Authenticatable
 
     public static function generateNextCode(): string
     {
-        $max = 0;
-        foreach (static::pluck('code') as $code) {
-            $num = (int) preg_replace('/\D+/', '', (string) $code);
-            if ($num > $max) {
-                $max = $num;
-            }
-        }
+        return DB::transaction(function () {
+            $latest = static::query()
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first(['id', 'code']);
 
-        return 'USR-' . str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT);
+            $lastNumber = $latest ? (int) preg_replace('/\D+/', '', (string) $latest->code) : 0;
+            $next = max($lastNumber, $latest?->id ?? 0) + 1;
+
+            return 'USR-' . str_pad((string) $next, 2, '0', STR_PAD_LEFT);
+        });
     }
 
     public function toFrontendArray(): array
