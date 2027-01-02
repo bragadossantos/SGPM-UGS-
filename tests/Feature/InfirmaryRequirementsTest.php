@@ -8,6 +8,7 @@ use App\Models\ClinicalService;
 use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\User;
+use App\Services\BootstrapService;
 use Database\Seeders\ClinicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -440,5 +441,108 @@ class InfirmaryRequirementsTest extends TestCase
             'action' => 'patient.created',
             'entity_type' => 'Patient',
         ]);
+    }
+
+    public function test_be_p2_p3_bootstrap_loads_only_page_data_and_sorts_attendances_deterministically(): void
+    {
+        $this->actingAs($this->nurse);
+
+        // Perfil inclui products (para contador/alertas da barra), mas não utentes nem atendimentos
+        $this->get('/perfil')
+            ->assertOk()
+            ->assertSee('"products":', false)
+            ->assertDontSee('PAC-001')
+            ->assertDontSee('Esperança Domingos')
+            ->assertDontSee('"patients":', false)
+            ->assertDontSee('"orders":', false);
+
+        // Especialidades não deve conter utentes nem atendimentos
+        $this->get('/especialidades')
+            ->assertOk()
+            ->assertDontSee('PAC-001')
+            ->assertDontSee('"patients":', false)
+            ->assertDontSee('"orders":', false);
+
+        // Atendimentos continua a conter a lista de utentes e atendimentos
+        $this->get('/atendimentos')
+            ->assertOk()
+            ->assertSee('PAC-001')
+            ->assertSee('"patients":', false)
+            ->assertSee('"orders":', false);
+
+        // Relatórios contém estatísticas e produtos, mas não utentes
+        $this->get('/relatorios')
+            ->assertOk()
+            ->assertSee('"statistics":', false)
+            ->assertDontSee('"patients":', false);
+
+        // Ordenação determinista: data desc, prioridade Manchester asc, id desc
+        $service = ClinicalService::where('code', 'MED-1001')->firstOrFail();
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        Attendance::query()->delete();
+
+        $oldEmergency = Attendance::create([
+            'code' => '#ATD-801',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Ontem Emergência',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Emergência',
+            'destination' => 'Hospital',
+            'attended_at' => $yesterday,
+            'user_id' => $this->nurse->id,
+        ]);
+
+        $todayLowOlder = Attendance::create([
+            'code' => '#ATD-802',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Hoje Pouco Urgente 1',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Pouco Urgente',
+            'destination' => 'Sala de Aula',
+            'attended_at' => $today,
+            'user_id' => $this->nurse->id,
+        ]);
+
+        $todayLowNewer = Attendance::create([
+            'code' => '#ATD-803',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Hoje Pouco Urgente 2',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Pouco Urgente',
+            'destination' => 'Sala de Aula',
+            'attended_at' => $today,
+            'user_id' => $this->nurse->id,
+        ]);
+
+        $todayEmergency = Attendance::create([
+            'code' => '#ATD-804',
+            'clinical_service_id' => $service->id,
+            'service_name' => $service->name,
+            'requester' => 'Hoje Emergência',
+            'quantity' => 1,
+            'status' => 'Concluído',
+            'manchester_level' => 'Emergência',
+            'destination' => 'Hospital',
+            'attended_at' => $today,
+            'user_id' => $this->nurse->id,
+        ]);
+
+        $payload = app(BootstrapService::class)->forUser($this->nurse, 'dashboard');
+        $sortedIds = array_column($payload['orders'], 'id');
+
+        $this->assertSame([
+            $todayEmergency->code,
+            $todayLowNewer->code,
+            $todayLowOlder->code,
+            $oldEmergency->code,
+        ], $sortedIds);
     }
 }
