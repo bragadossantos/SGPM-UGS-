@@ -56,6 +56,13 @@ class PageController extends Controller
         ]);
     }
 
+    public function patients(Request $request): View
+    {
+        return view('web.utentes', [
+            'bootstrap' => $this->bootstrap->forUser($request->user()),
+        ]);
+    }
+
     public function reports(Request $request): View
     {
         return view('web.relatorios', [
@@ -84,3 +91,4 @@ class PageController extends Controller
         ]);
     }
 }
+

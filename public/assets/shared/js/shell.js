@@ -25,6 +25,7 @@
     ]},
     { section: "Gestão", items: [
       { page: "dispensacoes", href: "/atendimentos", label: "Atendimentos", icon: "orders" },
+      { page: "utentes", href: "/utentes", label: "Utentes", icon: "profile" },
       { page: "relatorios", href: "/relatorios", label: "Relatórios", icon: "reports" }
     ]},
     { section: "Conta", items: [

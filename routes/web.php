@@ -31,6 +31,10 @@ Route::middleware(['auth', 'role:WEB,ADMIN'])->group(function () {
     Route::get('/categorias', [PageController::class, 'specialties']);
     Route::get('/atendimentos', [PageController::class, 'attendances'])->name('attendances.index');
     Route::get('/dispensacoes', [PageController::class, 'attendances']);
+
+    // FE-U3: Ecrã de Utentes
+    Route::get('/utentes', [PageController::class, 'patients'])->name('patients.index');
+
     Route::get('/relatorios', [PageController::class, 'reports'])->name('reports.index');
     Route::get('/perfil', [PageController::class, 'profile'])->name('profile.index');
 

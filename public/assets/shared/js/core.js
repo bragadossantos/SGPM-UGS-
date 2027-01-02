@@ -193,13 +193,47 @@
 
   /* ---------- utentes / pacientes (RF01, RF02, RF04) ---------- */
   var patients = {
-    all: function () { return state.patients.slice(); },
+    all: function () {
+      return state.patients.slice();
+    },
+
     create: function (payload) {
-      return api("/api/v1/patients", { method: "POST", body: payload }).then(function (res) {
+      return api("/api/v1/patients", {
+        method: "POST",
+        body: payload
+      }).then(function (res) {
         state.patients.unshift(res.patient);
         emit(KEYS.utentes);
         return res.patient;
       });
+    },
+
+    update: function (code, payload) {
+      return api("/api/v1/patients/" + encodeURIComponent(code), {
+        method: "PUT",
+        body: payload
+      }).then(function (res) {
+        var index = state.patients.findIndex(function (p) {
+          return p.id === code;
+        });
+
+        if (index !== -1) {
+          state.patients[index] = res.patient;
+        }
+
+        emit(KEYS.utentes);
+        return res.patient;
+      });
+    },
+
+    history: function (code) {
+      return api("/api/v1/patients/" + encodeURIComponent(code) + "/history")
+        .then(function (res) {
+          return {
+            patient: res.patient,
+            attendances: res.attendances
+          };
+        });
     }
   };
 
